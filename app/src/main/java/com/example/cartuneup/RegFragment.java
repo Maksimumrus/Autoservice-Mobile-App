@@ -1,7 +1,6 @@
 package com.example.cartuneup;
 
 import android.os.Bundle;
-import android.util.Log;
 import android.util.Patterns;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -11,22 +10,16 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 
-import com.example.cartuneup.accessory.ApiResponseHandler;
+import com.example.cartuneup.api.ApiResponseHandler;
 import com.example.cartuneup.accessory.UiUtils;
 import com.example.cartuneup.api.ApiService;
 import com.example.cartuneup.api.ApiServiceInterface;
 
-import org.json.JSONException;
-import org.json.JSONObject;
-
-import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
 

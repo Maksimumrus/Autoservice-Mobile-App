@@ -80,6 +80,9 @@ public class VehicleVariant {
         if (generation != null && !generation.isEmpty()) {
             sb.append(" (").append(generation).append(")");
         }
+        if (type != null && !type.isEmpty()) {
+            sb.append(" ").append(type);
+        }
         return sb.toString();
     }
 }

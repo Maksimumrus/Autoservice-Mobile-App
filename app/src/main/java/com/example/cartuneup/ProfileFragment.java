@@ -1,15 +1,17 @@
 package com.example.cartuneup;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.ContentResolver;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Bundle;
-import android.os.Environment;
 import android.provider.MediaStore;
+import android.provider.Settings;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -18,7 +20,6 @@ import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
-import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -26,13 +27,14 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
-import com.example.cartuneup.accessory.ApiResponseHandler;
+import com.example.cartuneup.api.ApiResponseHandler;
 import com.example.cartuneup.accessory.AutoCompleteEditText;
 import com.example.cartuneup.accessory.UiUtils;
 import com.example.cartuneup.adapter.VehiclesAdapter;
@@ -68,6 +70,7 @@ import retrofit2.Response;
 
 public class ProfileFragment extends Fragment {
     private static final String ARG_USER_ID = "user_id";
+    private ActivityResultLauncher<String> requestCameraPermissionLauncher;
 
     private ActivityResultLauncher<Intent> pickImageLauncher;
     private ActivityResultLauncher<Uri> takePictureLauncher;
@@ -98,24 +101,47 @@ public class ProfileFragment extends Fragment {
             currentClientId = getArguments().getInt(ARG_USER_ID, -1);
         }
 
+        // Лаунчер для выбора из галереи
         pickImageLauncher = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(),
                 result -> {
-                    if (result.getResultCode() == Activity.RESULT_OK) {
-                        Intent data = result.getData();
-                        if (data != null && data.getData() != null) {
-                            photoUri = data.getData();
-                            uploadProfilePhoto();
-                        }
+                    if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
+                        photoUri = result.getData().getData();
+                        uploadProfilePhoto();
                     }
                 });
 
-        // Для съемки фото камерой
+        // Лаунчер для съёмки фото
         takePictureLauncher = registerForActivityResult(
                 new ActivityResultContracts.TakePicture(),
                 isSuccess -> {
                     if (isSuccess && photoUri != null) {
                         uploadProfilePhoto();
+                    }
+                });
+
+        // Лаунчер для запроса разрешения камеры
+        requestCameraPermissionLauncher = registerForActivityResult(
+                new ActivityResultContracts.RequestPermission(),
+                isGranted -> {
+                    if (isGranted) {
+                        dispatchTakePictureIntent();
+                    } else {
+                        if (shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)) {
+                            new AlertDialog.Builder(requireContext())
+                                    .setTitle("Разрешение на камеру")
+                                    .setMessage("Без разрешения на камеру вы не сможете сделать фото. Пожалуйста, разрешите доступ в настройках.")
+                                    .setPositiveButton("Настройки", (dialog, which) -> {
+                                        Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                                        intent.setData(Uri.parse("package:" + requireContext().getPackageName()));
+                                        startActivity(intent);
+                                    })
+                                    .setNegativeButton("Отмена", null)
+                                    .show();
+                        } else {
+                            UiUtils.showError(requireContext(),
+                                    "Для съёмки фото необходимо разрешение на камеру.");
+                        }
                     }
                 });
     }
@@ -147,6 +173,8 @@ public class ProfileFragment extends Fragment {
                     if (vehicle.getImageUrl() != null) {
                         Glide.with(this)
                                 .load(vehicle.getImageUrl())
+                                .placeholder(R.drawable.car_placeholder)
+                                .error(R.drawable.car_placeholder)
                                 .into(imageView);
                     }
                 },
@@ -304,10 +332,16 @@ public class ProfileFragment extends Fragment {
                         ApiResponseHandler.handleWithList(response,
                                 new TypeToken<List<ClientVehicle>>() {},
                                 vehicles -> {
+                                    // Добавляем базовый URL к imageUrl, если нужно
+                                    for (ClientVehicle v : vehicles) {
+                                        String imageUrl = v.getImageUrl();
+                                        if (imageUrl != null && !imageUrl.isEmpty() && !imageUrl.startsWith("http")) {
+                                            v.setImageUrl(ApiService.BASE_URL + imageUrl);
+                                        }
+                                    }
                                     updateVehiclesList(vehicles);
                                 },
-                                error -> UiUtils.showError(ProfileFragment.this.requireContext(), error)
-                        );
+                                error -> UiUtils.showError(ProfileFragment.this.requireContext(), error));
                     }
 
                     @Override
@@ -433,6 +467,16 @@ public class ProfileFragment extends Fragment {
             etLicencePlate.setText(vehicle.getLicencePlate());
             etVin.setText(vehicle.getVin());
             etNotes.setText(vehicle.getNotes());
+
+            actvBrand.setEnabled(false);
+            actvModel.setEnabled(false);
+            actvVariant.setEnabled(false);
+        }
+
+        else {
+            actvBrand.setEnabled(true);
+            actvModel.setEnabled(true);
+            actvVariant.setEnabled(true);
         }
 
         setupAutoCompleteText(actvBrand, actvModel, actvVariant, variantAdapter, variantsList, selectedVariant, vehicle);
@@ -754,7 +798,14 @@ public class ProfileFragment extends Fragment {
     }
 
     private void dispatchTakePictureIntent() {
-        // Создаем временный файл для фото
+        if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.CAMERA)
+                != PackageManager.PERMISSION_GRANTED) {
+            // Запрашиваем разрешение
+            requestCameraPermissionLauncher.launch(Manifest.permission.CAMERA);
+            return;
+        }
+
+        // Разрешение уже есть — создаём файл и запускаем камеру
         File photoFile = null;
         try {
             photoFile = createImageFile();
@@ -763,21 +814,19 @@ public class ProfileFragment extends Fragment {
             return;
         }
 
-        // Получаем URI через FileProvider
         photoUri = FileProvider.getUriForFile(
                 requireContext(),
                 requireContext().getPackageName() + ".provider",
                 photoFile
         );
 
-        // Запускаем интент камеры
         takePictureLauncher.launch(photoUri);
     }
 
     private File createImageFile() throws IOException {
         String timeStamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(new Date());
         String imageFileName = "JPEG_" + timeStamp + "_";
-        File storageDir = requireContext().getExternalFilesDir(Environment.DIRECTORY_PICTURES);
+        File storageDir = requireContext().getCacheDir(); // <-- используем кэш
         return File.createTempFile(imageFileName, ".jpg", storageDir);
     }
 

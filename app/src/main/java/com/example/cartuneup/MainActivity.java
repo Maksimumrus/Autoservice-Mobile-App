@@ -3,14 +3,12 @@ package com.example.cartuneup;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageButton;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
-import androidx.fragment.app.FragmentTransaction;
 
-import com.example.cartuneup.accessory.ApiResponseHandler;
+import com.example.cartuneup.api.ApiResponseHandler;
 import com.example.cartuneup.accessory.UiUtils;
 import com.example.cartuneup.api.ApiService;
 import com.example.cartuneup.api.ApiServiceInterface;
@@ -33,7 +31,7 @@ public class MainActivity extends AppCompatActivity {
     private AppBarLayout appBarLayout;
     private ImageButton callButton;
 
-    private int currentUserId = -1;
+    private int currentUserId = 9;
     private List<AvailableService> selectedServices = new ArrayList<>();
     private int selectedVehicleId = -1;
     private String selectedVehicle = "";

@@ -100,54 +100,6 @@
                 android:inputType="textCapCharacters" />
         </com.google.android.material.textfield.TextInputLayout>
 
-        <!-- Color field – visual swatch + hidden EditText -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:layout_marginBottom="4dp"
-            android:text="Цвет"
-            android:textAppearance="?attr/textAppearanceSubtitle2" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:background="@drawable/outline_box"
-            android:padding="4dp">
-
-            <!-- Clickable color rectangle -->
-            <FrameLayout
-                android:id="@+id/btn_color_picker"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_marginEnd="8dp"
-                android:background="@drawable/color_swatch"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Выбрать цвет" />
-
-            <!-- Currently selected color text (optional) -->
-            <TextView
-                android:id="@+id/tv_selected_color"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Не выбран"
-                android:textColor="?android:attr/textColorSecondary" />
-
-            <!-- Hidden EditText that stores the color value (e.g. HEX) -->
-            <EditText
-                android:id="@+id/et_color"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="0"
-                android:visibility="gone"
-                android:inputType="text" />
-        </LinearLayout>
-
         <!-- Notes -->
         <com.google.android.material.textfield.TextInputLayout
             android:layout_width="match_parent"

@@ -107,25 +107,25 @@ public class VehiclesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         public void bind(ClientVehicle vehicle) {
             if (vehicle == null) return;
 
-            carModelText.setText(String.format("%s %s %s %s",
+            carModelText.setText(String.format("%s %s %s %s %s",
                     vehicle.getBrand(),  // Используем геттер, который обращается к vehicle
                     vehicle.getModel(),
                     vehicle.getGeneration(),
-                    vehicle.getEngineModel()));
+                    vehicle.getEngineModel().trim().replaceAll("\\s+", " "),
+                    vehicle.getType()));
 
             carLicensePlateText.setText(String.valueOf(vehicle.getLicencePlate()));
-            String yearText = String.valueOf(vehicle.getYearFrom()) + " - " + String.valueOf((vehicle.getYearTo()));
+
+            String yearText;
+            if (vehicle.getYearTo() > 0) {
+                yearText = vehicle.getYearFrom() + " – " + vehicle.getYearTo();
+            } else {
+                yearText = String.valueOf(vehicle.getYearFrom());
+            }
             carYearText.setText(yearText);
 
             // Загрузка изображения
-            String imageUrl = vehicle.getImageUrl();
-            if (imageUrl != null && !imageUrl.isEmpty()) {
-                Glide.with(itemView.getContext())
-                        .load(imageUrl)
-                        .into(carImage);
-            } else {
-                carImage.setImageResource(R.drawable.car_placeholder);
-            }
+            imageLoader.loadVehicleImage(vehicle, carImage);
         }
     }
 
@@ -135,7 +135,6 @@ public class VehiclesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
             itemView.setOnClickListener(v -> addCarClickListener.onAddCarClick());
         }
 
-        public void bind() {
-        }
+        public void bind() {}
     }
 }
