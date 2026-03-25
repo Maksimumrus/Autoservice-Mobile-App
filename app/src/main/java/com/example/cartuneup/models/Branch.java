@@ -7,8 +7,8 @@ public class Branch {
     private String name;
     private String address;
     private String phone;
-    private ZonedDateTime workStart;
-    private ZonedDateTime workEnd;
+    private String workStart;
+    private String workEnd;
 
     public int getId() {
         return id;
@@ -42,19 +42,19 @@ public class Branch {
         this.phone = phone;
     }
 
-    public ZonedDateTime getWorkStart() {
+    public String getWorkStart() {
         return workStart;
     }
 
-    public void setWorkStart(ZonedDateTime workStart) {
+    public void setWorkStart(String workStart) {
         this.workStart = workStart;
     }
 
-    public ZonedDateTime getWorkEnd() {
+    public String getWorkEnd() {
         return workEnd;
     }
 
-    public void setWorkEnd(ZonedDateTime workEnd) {
+    public void setWorkEnd(String workEnd) {
         this.workEnd = workEnd;
     }
 }

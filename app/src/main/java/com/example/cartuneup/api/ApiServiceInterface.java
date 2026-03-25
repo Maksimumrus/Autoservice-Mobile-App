@@ -37,7 +37,7 @@ public interface ApiServiceInterface {
             @Body Map<String, String> loginRequest
     );
 
-    @POST("users.php?action=register")
+    @POST("users.php?action=register_client")
     Call<Map<String, Object>> register(
             @Body Map<String, String> registrationRequest
     );
@@ -110,7 +110,7 @@ public interface ApiServiceInterface {
     );
 
     @GET("mechanics.php")
-    Call<List<Mechanic>> getAllMechanics();
+    Call<Map<String, Object>> getAllMechanics();
 
     @GET("mechanics.php")
     Call<List<Mechanic>> getMechanicById(
@@ -118,7 +118,7 @@ public interface ApiServiceInterface {
     );
 
     @GET("mechanics.php")
-    Call<List<Mechanic>> getMechanicsByBranchId(
+    Call<Map<String, Object>> getMechanicsByBranchId(
             @Query("branch_id") int branchId
     );
 
@@ -177,7 +177,7 @@ public interface ApiServiceInterface {
     );
 
     @GET("branches.php")
-    Call<List<Branch>> getAllBranches();
+    Call<Map<String, Object>> getAllBranches();
 
     @GET("branches.php")
     Call<List<Branch>> getBranchById(
