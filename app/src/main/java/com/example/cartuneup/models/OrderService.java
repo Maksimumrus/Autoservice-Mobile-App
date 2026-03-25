@@ -6,6 +6,7 @@ public class OrderService {
     private int availableServiceId;
     private int quantity;
     private double price;
+    private String serviceName;
 
     public Double getPrice() {
         return price;
@@ -26,4 +27,8 @@ public class OrderService {
     public int getQuantity() {
         return quantity;
     }
+
+    public String getServiceName() { return serviceName; }
+
+    public void setServiceName(String serviceName) { this.serviceName = serviceName; }
 }

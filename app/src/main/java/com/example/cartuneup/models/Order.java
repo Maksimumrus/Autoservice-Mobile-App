@@ -18,6 +18,8 @@ public class Order {
     private String notes;
     private String mileage;
     private ZonedDateTime completedAt;
+    @SerializedName("services")
+    private List<OrderService> services;
 
     @SerializedName("available_services")
     private List<OrderService> orderServices;
@@ -64,7 +66,6 @@ public class Order {
         return orderServices;
     }
 
-    public void setOrderServices(List<OrderService> orderServices) {
-        this.orderServices = orderServices;
-    }
+    public void setOrderServices(List<OrderService> orderServices) { this.orderServices = orderServices; }
+    public List<OrderService> getServices() { return services; }
 }

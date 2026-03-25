@@ -138,14 +138,16 @@ public interface ApiServiceInterface {
     Call<List<Order>> getAllOrders();
 
     @GET("services.php")
-    Call<List<Order>> getClientOrder(
-            @Query("client_vehicle_id") int clientVehicleId
-    );
+    Call<Map<String, Object>> getClientOrders(
+            @Query("client_id") int clientId);
 
     @GET("services.php")
-    Call<List<Order>> getOrderById(
-            @Query("id") int id
-    );
+    Call<Map<String, Object>> getClientOrder(
+            @Query("client_vehicle_id") int clientVehicleId);
+
+    @GET("services.php")
+    Call<Map<String, Object>> getOrderById(
+            @Query("id") int orderId);
 
     @POST("services.php")
     Call<Map<String, Object>> bookService(
