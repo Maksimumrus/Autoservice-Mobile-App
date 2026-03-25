@@ -1,6 +1,9 @@
 package com.example.cartuneup;
 
+import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -8,13 +11,18 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
 import com.example.cartuneup.accessory.UiUtils;
+import com.example.cartuneup.adapter.VehiclesAdapter;
 import com.example.cartuneup.api.ApiResponseHandler;
 import com.example.cartuneup.api.ApiService;
 import com.example.cartuneup.api.ApiServiceInterface;
@@ -38,10 +46,12 @@ public class BookFragment extends Fragment {
     private static final String ARG_SERVICES = "selected_services";
     private static final String ARG_VEHICLE_ID = "vehicle_id";
     private static final String ARG_VEHICLE_INFO = "vehicle_info";
+    private static final int REQUEST_SERVICES = 100;
 
     private TextView branchText, mechanicText, servicesText, vehicleText, dateTimeText;
-    private EditText commentEdit;
-    private Button actionButton;  // динамическая кнопка: "Записаться" или "Вернуться"
+    private EditText mileageEdit;
+    private AlertDialog vehicleDialog;
+    private Button bookButton;
 
     // Data
     private int userId;
@@ -52,16 +62,15 @@ public class BookFragment extends Fragment {
     private Mechanic selectedMechanic;
     private String selectedDate = "";
     private String selectedTime = "";
-    private String comment = "";
+    private int selectedMechanicSlotId = 0;
 
     // Data lists
     private List<Branch> branches = new ArrayList<>();
     private List<Mechanic> mechanics = new ArrayList<>();
     private List<ClientVehicle> clientVehicles = new ArrayList<>();
 
-    private boolean isServiceSelectionMode = false; // флаг режима выбора услуг
-
     private BookingCompleteListener bookingCompleteListener;
+    private OnVehicleSelectedListener vehicleListener;
 
     public static BookFragment newInstance(int userId, List<AvailableService> services, int vehicleId, String vehicleInfo) {
         BookFragment fragment = new BookFragment();
@@ -96,17 +105,21 @@ public class BookFragment extends Fragment {
         loadBranches();
         loadClientVehicles();
         updateSummaryTexts();
-        //updateActionButton();
         return view;
     }
 
     @Override
     public void onAttach(@NonNull Context context) {
         super.onAttach(context);
+        if (context instanceof OnVehicleSelectedListener) {
+            vehicleListener = (OnVehicleSelectedListener) context;
+        } else {
+            Log.w("BookFragment", "Activity does not implement OnVehicleSelectedListener");
+        }
+        // также сохраняем bookingCompleteListener
         if (context instanceof BookingCompleteListener) {
             bookingCompleteListener = (BookingCompleteListener) context;
         } else {
-            // Если активность не реализует интерфейс, кидаем исключение или логируем
             Log.w("BookFragment", "Activity does not implement BookingCompleteListener");
         }
     }
@@ -114,6 +127,7 @@ public class BookFragment extends Fragment {
     @Override
     public void onDetach() {
         super.onDetach();
+        vehicleListener = null;
         bookingCompleteListener = null;
     }
 
@@ -123,8 +137,8 @@ public class BookFragment extends Fragment {
         servicesText = view.findViewById(R.id.services_text);
         vehicleText = view.findViewById(R.id.vehicle_text);
         dateTimeText = view.findViewById(R.id.date_time_text);
-        commentEdit = view.findViewById(R.id.comment_edit);
-        //actionButton = view.findViewById(R.id.action_button);
+        mileageEdit = view.findViewById(R.id.mileage_edit);
+        bookButton = view.findViewById(R.id.book_button);
     }
 
     private void setupClickListeners() {
@@ -137,18 +151,9 @@ public class BookFragment extends Fragment {
             showMechanicDialog();
         });
         servicesText.setOnClickListener(v -> showServiceSelectionFragment());
-        //vehicleText.setOnClickListener(v -> showVehicleSelector());
+        vehicleText.setOnClickListener(v -> showVehicleSelectorDialog());
         dateTimeText.setOnClickListener(v -> showDateTimeDialog());
-//        actionButton.setOnClickListener(v -> {
-//            if (isServiceSelectionMode) {
-//                // Возврат из выбора услуг — просто закрываем фрагмент услуг и возвращаемся к записи
-//                requireActivity().getSupportFragmentManager().popBackStack();
-//                isServiceSelectionMode = false;
-//                updateActionButton();
-//            } else {
-//                attemptBooking();
-//            }
-//        });
+        bookButton.setOnClickListener(v -> attemptBooking());
     }
 
     private void loadBranches() {
@@ -216,14 +221,6 @@ public class BookFragment extends Fragment {
         }
     }
 
-//    private void updateActionButton() {
-//        if (isServiceSelectionMode) {
-//            actionButton.setText("Вернуться");
-//        } else {
-//            actionButton.setText("Записаться");
-//        }
-//    }
-
     // ---------- Выбор филиала (подробное окно) ----------
     private void showBranchDialog() {
         BranchPickerDialog dialog = BranchPickerDialog.newInstance(branches);
@@ -270,42 +267,100 @@ public class BookFragment extends Fragment {
 
     // ---------- Выбор услуг через фрагмент ----------
     private void showServiceSelectionFragment() {
-        // Передаём текущий список выбранных услуг
-        ServicesSelectionFragment fragment = ServicesSelectionFragment.newInstance(selectedServices);
-        fragment.setTargetFragment(this, 0);
-        fragment.setOnServicesSelectedListener(services -> {
-            selectedServices = services;
-            updateSummaryTexts();
-            // После выхода из фрагмента услуг снимаем режим выбора
-            isServiceSelectionMode = false;
-            //updateActionButton();
-        });
+        ServicesFragment fragment = ServicesFragment.newInstance(userId, selectedServices);
+        fragment.setTargetFragment(this, REQUEST_SERVICES);
         requireActivity().getSupportFragmentManager()
                 .beginTransaction()
                 .replace(R.id.fragment_container, fragment)
                 .addToBackStack(null)
                 .commit();
-        isServiceSelectionMode = true;
-        //updateActionButton();
+    }
+
+    @Override
+    public void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_SERVICES && resultCode == Activity.RESULT_OK && data != null) {
+            List<AvailableService> services = (List<AvailableService>) data.getSerializableExtra("selected_services");
+            if (services != null) {
+                selectedServices = services;
+                updateSummaryTexts();
+            }
+        }
     }
 
     // ---------- Выбор автомобиля (горизонтальный список) ----------
-//    private void showVehicleSelector() {
-//        VehicleSelectionDialog dialog = VehicleSelectionDialog.newInstance(clientVehicles, userId);
-//        dialog.setOnVehicleSelectedListener((vehicleId, vehicleInfo) -> {
-//            selectedVehicleId = vehicleId;
-//            selectedVehicle = vehicleInfo;
-//            updateSummaryTexts();
-//        });
-//        dialog.show(getParentFragmentManager(), "VehicleSelector");
-//    }
+    private void showVehicleSelectorDialog() {
+        if (clientVehicles.isEmpty()) {
+            UiUtils.showError(requireContext(), "У вас нет автомобилей. Добавьте их в профиле.");
+            return;
+        }
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(requireContext());
+        View dialogView = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_vehicle_selector, null);
+        RecyclerView recyclerView = dialogView.findViewById(R.id.vehicle_recycler);
+        recyclerView.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
+
+        VehiclesAdapter adapter = new VehiclesAdapter(
+                this::loadVehicleImage,
+                null,
+                vehicle -> {
+                    selectedVehicleId = vehicle.getId();
+                    selectedVehicle = vehicle.getBrand() + " " + vehicle.getModel() + " (" + vehicle.getLicencePlate() + ")";
+                    updateSummaryTexts();
+                    if (vehicleListener != null) {
+                        vehicleListener.onVehicleSelected(selectedVehicleId, selectedVehicle);
+                    }
+                    if (vehicleDialog != null && vehicleDialog.isShowing()) {
+                        vehicleDialog.dismiss();
+                    }
+                }
+        );
+        adapter.updateVehicles(clientVehicles, false);
+        recyclerView.setAdapter(adapter);
+
+        builder.setView(dialogView)
+                .setTitle("Выберите автомобиль")
+                .setNegativeButton("Отмена", (dialog, which) -> dialog.dismiss())
+                .create();
+
+        vehicleDialog = builder.show();
+    }
+
+    private void loadVehicleImage(ClientVehicle vehicle, ImageView target) {
+        String imageUrl = vehicle.getImageUrl();
+        if (imageUrl != null && !imageUrl.isEmpty()) {
+            Glide.with(this)
+                    .load(imageUrl)
+                    .placeholder(R.drawable.car_placeholder)
+                    .error(R.drawable.car_placeholder)
+                    .into(target);
+        } else {
+            target.setImageResource(R.drawable.car_placeholder);
+        }
+    }
 
     // ---------- Выбор даты и времени ----------
     private void showDateTimeDialog() {
-        DateTimeDialogFragment dialog = DateTimeDialogFragment.newInstance(selectedDate, selectedTime);
-        dialog.setOnDateTimeSelectedListener((date, time) -> {
+        if (selectedMechanic == null) {
+            UiUtils.showError(requireContext(), "Сначала выберите механика");
+            return;
+        }
+        // Вычисляем суммарную длительность услуг в минутах
+        int totalDuration = 0;
+        for (AvailableService service : selectedServices) {
+            totalDuration += service.getTimeRequired();
+        }
+
+        DateTimeDialogFragment dialog = DateTimeDialogFragment.newInstance(
+                selectedMechanic.getUserId(),
+                totalDuration,
+                selectedDate,
+                selectedMechanicSlotId
+        );
+        dialog.setOnDateTimeSelectedListener((date, time, slotId) -> {
             selectedDate = date;
             selectedTime = time;
+            selectedMechanicSlotId = slotId;
             updateSummaryTexts();
         });
         dialog.show(getParentFragmentManager(), "DateTimeDialog");
@@ -334,20 +389,23 @@ public class BookFragment extends Fragment {
             return;
         }
 
-        comment = commentEdit.getText().toString();
+        String mileageStr = mileageEdit.getText().toString();
+        if (mileageStr.isEmpty()) {
+            UiUtils.showError(requireContext(), "Укажите пробег");
+            return;
+        }
+        double mileage = Double.parseDouble(mileageStr);
 
         Map<String, Object> bookingData = new HashMap<>();
-        bookingData.put("client_vehicle_id", selectedVehicleId);
-        bookingData.put("branch_id", selectedBranch.getId());
-        bookingData.put("mechanic_id", selectedMechanic.getUserId());
-        bookingData.put("date", selectedDate);
-        bookingData.put("time", selectedTime);
-        bookingData.put("comment", comment);
+        bookingData.put("clientVehicleId", selectedVehicleId);
+        bookingData.put("branchId", selectedBranch.getId());
+        bookingData.put("mechanicSlotId", selectedMechanicSlotId);
+        bookingData.put("mileage", mileage);
 
         List<Map<String, Object>> servicesData = new ArrayList<>();
         for (AvailableService service : selectedServices) {
             Map<String, Object> serviceMap = new HashMap<>();
-            serviceMap.put("id", service.getId());
+            serviceMap.put("availableServiceId", service.getId());
             serviceMap.put("quantity", 1);
             serviceMap.put("price", service.getPrice());
             servicesData.add(serviceMap);
@@ -387,5 +445,9 @@ public class BookFragment extends Fragment {
 
     public interface BookingCompleteListener {
         void onBookingComplete(int userId);
+    }
+
+    public interface OnVehicleSelectedListener {
+        void onVehicleSelected(int vehicleId, String vehicleInfo);
     }
 }

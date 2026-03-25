@@ -1,6 +1,8 @@
 package com.example.cartuneup;
 
+import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -40,6 +42,8 @@ import retrofit2.Response;
 
 public class ServicesFragment extends Fragment {
     private static final String ARG_USER_ID = "user_id";
+    private static final String ARG_SELECTED_SERVICES = "selected_services";
+    private static final String ARG_IS_SELECTION_MODE = "is_selection_mode";
 
     private List<AvailableService> availableServiceList = new ArrayList<>();
     private RecyclerView recyclerView;
@@ -51,11 +55,25 @@ public class ServicesFragment extends Fragment {
     private int userId;
     private String currentQuery = "";
     private List<AvailableService> selectedServices = new ArrayList<>();
+    private boolean isEditMode = false;
+
+    public static ServicesFragment newInstance(int userId, List<AvailableService> selectedServices) {
+        ServicesFragment fragment = new ServicesFragment();
+        Bundle args = new Bundle();
+        args.putInt(ARG_USER_ID, userId);
+        args.putBoolean(ARG_IS_SELECTION_MODE, true);
+        if (selectedServices != null) {
+            args.putSerializable(ARG_SELECTED_SERVICES, new ArrayList<>(selectedServices));
+        }
+        fragment.setArguments(args);
+        return fragment;
+    }
 
     public static ServicesFragment newInstance(int userId) {
         ServicesFragment fragment = new ServicesFragment();
         Bundle args = new Bundle();
         args.putInt(ARG_USER_ID, userId);
+        args.putBoolean(ARG_IS_SELECTION_MODE, false);
         fragment.setArguments(args);
         return fragment;
     }
@@ -65,6 +83,14 @@ public class ServicesFragment extends Fragment {
         super.onCreate(savedInstanceState);
         if (getArguments() != null) {
             userId = getArguments().getInt(ARG_USER_ID, -1);
+            isEditMode = getArguments().getBoolean(ARG_IS_SELECTION_MODE, false);
+            if (isEditMode) {
+                List<AvailableService> saved = (List<AvailableService>) getArguments().getSerializable(ARG_SELECTED_SERVICES);
+                if (saved != null) {
+                    selectedServices.clear();
+                    selectedServices.addAll(saved);
+                }
+            }
         }
     }
 
@@ -95,7 +121,7 @@ public class ServicesFragment extends Fragment {
                 this::onServiceCheckBoxClick
         );
         recyclerView.setAdapter(serviceAdapter);
-        serviceAdapter.attachRecyclerView(recyclerView); // !!!
+        serviceAdapter.attachRecyclerView(recyclerView);
     }
 
     private void loadServiceImage(AvailableService service, ImageView target) {
@@ -114,17 +140,18 @@ public class ServicesFragment extends Fragment {
     // Обработка клика на CheckBox — сразу меняем выбор
     private void onServiceCheckBoxClick(AvailableService service, boolean isSelected) {
         if (isSelected) {
-            if (!selectedServices.contains(service)) {
+            if (selectedServices.stream().noneMatch(s -> s.getId() == service.getId())) {
                 selectedServices.add(service);
             }
-        } else {
-            selectedServices.remove(service);
+        }
+        else {
+            selectedServices.removeIf(s -> s.getId() == service.getId());
         }
         updateSelectedCount();
     }
 
     private void onServiceCardClick(AvailableService service) {
-        boolean isSelected = selectedServices.contains(service);
+        boolean isSelected = selectedServices.stream().anyMatch(s -> s.getId() == service.getId());
         showServiceDetailsDialog(service, isSelected);
     }
 
@@ -188,21 +215,42 @@ public class ServicesFragment extends Fragment {
     }
 
     private void setupBookButton() {
-        bookButton.setOnClickListener(v -> {
-            if (userId == -1) {
-                UiUtils.showError(requireContext(), "Пользователь не авторизован");
-                return;
-            }
-            if (selectedServices.isEmpty()) {
-                UiUtils.showError(requireContext(), "Выберите хотя бы одну услугу");
-            }
-            if (getActivity() instanceof OnServicesSelectedListener) {
-                ((OnServicesSelectedListener) getActivity()).onServicesSelected(userId, new ArrayList<>(selectedServices));
-            }
-            else {
-                UiUtils.showError(requireContext(), "Активность не поддерживает выбор услуг");
-            }
-        });
+        if (isEditMode) {
+            bookButton.setText("Готово");
+            bookButton.setOnClickListener(v -> {
+                if (userId == -1) {
+                    UiUtils.showError(requireContext(), "Пользователь не авторизован");
+                    return;
+                }
+                // Возвращаем результат через target fragment
+                Fragment target = getTargetFragment();
+                if (target != null) {
+                    Intent data = new Intent();
+                    data.putExtra("selected_services", new ArrayList<>(selectedServices));
+                    target.onActivityResult(getTargetRequestCode(), Activity.RESULT_OK, data);
+                }
+                requireActivity().getSupportFragmentManager().popBackStack();
+            });
+        }
+        else {
+            bookButton.setText("Записаться");
+            bookButton.setOnClickListener(v -> {
+                if (userId == -1) {
+                    UiUtils.showError(requireContext(), "Пользователь не авторизован");
+                    return;
+                }
+                if (selectedServices.isEmpty()) {
+                    UiUtils.showError(requireContext(), "Выберите хотя бы одну услугу");
+                    return;
+                }
+                // Переход к бронированию
+                if (getActivity() instanceof OnServicesSelectedListener) {
+                    ((OnServicesSelectedListener) getActivity()).onServicesSelected(userId, new ArrayList<>(selectedServices));
+                } else {
+                    UiUtils.showError(requireContext(), "Активность не поддерживает выбор услуг");
+                }
+            });
+        }
     }
 
 //    private void onServiceClicked(AvailableService service, boolean isSelected) {
@@ -274,6 +322,7 @@ public class ServicesFragment extends Fragment {
                 .collect(Collectors.toList());
 
         serviceAdapter.updateServices(filtered, selectedServices);
+        updateSelectedCount(); // <-- добавить
     }
 
     // Интерфейс для передачи выбранных услуг в активити

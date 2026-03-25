@@ -6,7 +6,7 @@ import java.util.Date;
 public class MechanicSlot {
     private int id;
     private Date slotDate;
-    private Time slotTime;
+    private String slotTime;
     private int duration;
     private Boolean isAvailable;
 
@@ -26,11 +26,11 @@ public class MechanicSlot {
         this.slotDate = slotDate;
     }
 
-    public Time getSlotTime() {
+    public String getSlotTime() {
         return slotTime;
     }
 
-    public void setSlotTime(Time slotTime) {
+    public void setSlotTime(String slotTime) {
         this.slotTime = slotTime;
     }
 

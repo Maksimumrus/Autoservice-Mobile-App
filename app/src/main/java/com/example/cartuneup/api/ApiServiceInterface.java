@@ -128,6 +128,13 @@ public interface ApiServiceInterface {
     );
 
     @GET("services.php")
+    Call<Map<String, Object>> getMechanicSlots(
+            @Query("type") String type,
+            @Query("mechanic_id") int mechanicId,
+            @Query("date") String date
+    );
+
+    @GET("services.php")
     Call<List<Order>> getAllOrders();
 
     @GET("services.php")

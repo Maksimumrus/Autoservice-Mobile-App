@@ -11,24 +11,24 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.cartuneup.R;
+import com.example.cartuneup.models.MechanicSlot;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class TimeSlotAdapter extends RecyclerView.Adapter<TimeSlotAdapter.TimeSlotViewHolder> {
-    private List<String> slots = new ArrayList<>();
-    private String selectedSlot = "";
-    private final TimeSlotListener listener;
+    private List<MechanicSlot> slots = new ArrayList<>();
+    private int selectedSlotId = -1;
+    private TimeSlotListener listener;
 
-    public TimeSlotAdapter(List<String> slots, TimeSlotListener listener) {
-        this.slots = slots;
+    public void setListener(TimeSlotListener listener) {
         this.listener = listener;
     }
 
-    public void updateSlots(List<String> newSlots, String selectedSlot) {
+    public void updateSlots(List<MechanicSlot> newSlots, int selectedSlotId) {
         this.slots.clear();
         this.slots.addAll(newSlots);
-        this.selectedSlot = selectedSlot;
+        this.selectedSlotId = selectedSlotId;
         notifyDataSetChanged();
     }
 
@@ -42,8 +42,9 @@ public class TimeSlotAdapter extends RecyclerView.Adapter<TimeSlotAdapter.TimeSl
 
     @Override
     public void onBindViewHolder(@NonNull TimeSlotViewHolder holder, int position) {
-        String slot = slots.get(position);
-        holder.bind(slot, slot.equals(selectedSlot));
+        MechanicSlot slot = slots.get(position);
+        boolean isSelected = slot.getId() == selectedSlotId;
+        holder.bind(slot, isSelected);
     }
 
     @Override
@@ -52,7 +53,7 @@ public class TimeSlotAdapter extends RecyclerView.Adapter<TimeSlotAdapter.TimeSl
     }
 
     public interface TimeSlotListener {
-        void onTimeSlotSelected(String time);
+        void onTimeSlotSelected(MechanicSlot slot);
     }
 
     class TimeSlotViewHolder extends RecyclerView.ViewHolder {
@@ -63,15 +64,14 @@ public class TimeSlotAdapter extends RecyclerView.Adapter<TimeSlotAdapter.TimeSl
             timeButton = itemView.findViewById(R.id.time_button);
         }
 
-        public void bind(String time, boolean isSelected) {
+        public void bind(MechanicSlot slot, boolean isSelected) {
+            String time = slot.getSlotTime().substring(0,5); // "09:00"
             timeButton.setText(time);
             timeButton.setBackgroundTintList(ColorStateList.valueOf(
                     isSelected ? Color.parseColor("#FFBB33") : Color.parseColor("#E9F6FF")
             ));
             timeButton.setOnClickListener(v -> {
-                selectedSlot = time;
-                notifyDataSetChanged();
-                listener.onTimeSlotSelected(time);
+                if (listener != null) listener.onTimeSlotSelected(slot);
             });
         }
     }

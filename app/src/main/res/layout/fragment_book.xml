@@ -83,18 +83,17 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Комментарий"
+        android:text="Пробег"
         android:textStyle="bold" />
 
     <EditText
-        android:id="@+id/comment_edit"
+        android:id="@+id/mileage_edit"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="80dp"
         android:gravity="top"
         android:padding="12dp"
-        android:hint="Необязательно"
-        android:inputType="textMultiLine" />
+        android:hint="Укажите реальный пробег автомобиля"
+        android:inputType="text" />
 
     <Button
         android:id="@+id/book_button"

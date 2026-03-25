@@ -27,7 +27,9 @@ import retrofit2.Callback;
 import retrofit2.Response;
 
 public class MainActivity extends AppCompatActivity
-        implements ServicesFragment.OnServicesSelectedListener, BookFragment.BookingCompleteListener {
+        implements ServicesFragment.OnServicesSelectedListener,
+        BookFragment.BookingCompleteListener,
+        BookFragment.OnVehicleSelectedListener {
     private BottomNavigationView bottomNavigationView;
     private AppBarLayout appBarLayout;
 
@@ -119,6 +121,12 @@ public class MainActivity extends AppCompatActivity
         showServicesFragment(userId);
     }
 
+    @Override
+    public void onVehicleSelected(int vehicleId, String vehicleInfo) {
+        selectedVehicleId = vehicleId;
+        selectedVehicle = vehicleInfo;
+    }
+
     public void showLoginFragment() {
         replaceFragment(new LoginFragment());
         hideNavigation();
@@ -164,59 +172,15 @@ public class MainActivity extends AppCompatActivity
             return;
         }
 
-       setSelectedServices(services);
-
-        if (selectedVehicleId == -1) {
-            showVehicleSelector(() -> {
-                replaceFragment(BookFragment.newInstance(
-                        userId, new ArrayList<>(selectedServices), selectedVehicleId, selectedVehicle));
-                bottomNavigationView.setSelectedItemId(R.id.calendar);
-            });
-        } else {
-            replaceFragment(BookFragment.newInstance(
-                    userId, new ArrayList<>(selectedServices), selectedVehicleId, selectedVehicle));
-            bottomNavigationView.setSelectedItemId(R.id.calendar);
-        }
-    }
-
-    private void showVehicleSelector(Runnable onSelectionComplete) {
-        ApiService.getData().create(ApiServiceInterface.class)
-                .getClientVehicles("vehicle", currentUserId)
-                .enqueue(new Callback<Map<String, Object>>() {
-                    @Override
-                    public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
-                        ApiResponseHandler.handleWithList(response,
-                                new TypeToken<List<ClientVehicle>>() {},
-                                vehicles -> {
-                                    clientVehicles = vehicles;
-                                    showVehicleSelectionDialog(onSelectionComplete);
-                                },
-                                error -> UiUtils.showError(MainActivity.this, error)
-                        );
-                    }
-
-                    @Override
-                    public void onFailure(Call<Map<String, Object>> call, Throwable t) {
-                        UiUtils.showError(MainActivity.this, "Ошибка сети при загрузке автомобилей");
-                    }
-                });
-    }
-
-    private void showVehicleSelectionDialog(Runnable onSelectionComplete) {
-                String[] vehicleNames = clientVehicles.stream()
-                .map(v -> v.getBrand() + " " + v.getModel() + " (" + v.getLicencePlate() + ")")
-                .toArray(String[]::new);
-
-        new AlertDialog.Builder(this)
-                .setTitle("Выберите автомобиль")
-                .setSingleChoiceItems(vehicleNames, -1, (dialog, which) -> {
-                    selectedVehicleId = clientVehicles.get(which).getId();
-                    selectedVehicle = vehicleNames[which];
-                    dialog.dismiss();
-                    onSelectionComplete.run();
-                })
-                .setNegativeButton("Отмена", null)
-                .show();
+        setSelectedServices(services);
+        // Переход на BookFragment с текущим выбранным авто (если есть)
+        replaceFragment(BookFragment.newInstance(
+                userId,
+                new ArrayList<>(selectedServices),
+                selectedVehicleId,
+                selectedVehicle
+        ));
+        bottomNavigationView.setSelectedItemId(R.id.calendar);
     }
 
     private void hideNavigation() {
