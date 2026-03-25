@@ -1,8 +1,10 @@
 package com.example.cartuneup;
 
+import android.app.AlertDialog;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -10,20 +12,25 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
+import com.example.cartuneup.api.ApiResponseHandler;
+import com.example.cartuneup.accessory.UiUtils;
 import com.example.cartuneup.adapter.ServiceAdapter;
 import com.example.cartuneup.api.ApiService;
 import com.example.cartuneup.api.ApiServiceInterface;
 import com.example.cartuneup.models.AvailableService;
+import com.google.gson.reflect.TypeToken;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.stream.Collectors;
 
@@ -42,6 +49,8 @@ public class ServicesFragment extends Fragment {
     private Button bookButton;
     private TextView selectedCountText;
     private int userId;
+    private String currentQuery = "";
+    private List<AvailableService> selectedServices = new ArrayList<>();
 
     public static ServicesFragment newInstance(int userId) {
         ServicesFragment fragment = new ServicesFragment();
@@ -52,8 +61,16 @@ public class ServicesFragment extends Fragment {
     }
 
     @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        if (getArguments() != null) {
+            userId = getArguments().getInt(ARG_USER_ID, -1);
+        }
+    }
+
+    @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        View view = inflater.inflate(R.layout.fragment_main, container, false);
+        View view = inflater.inflate(R.layout.fragment_services, container, false);
         initViews(view);
         setupRecyclerView();
         setupSearch();
@@ -72,8 +89,81 @@ public class ServicesFragment extends Fragment {
 
     private void setupRecyclerView() {
         recyclerView.setLayoutManager(new GridLayoutManager(getContext(), 2));
-        serviceAdapter = new ServiceAdapter(this::onServiceClicked);
+        serviceAdapter = new ServiceAdapter(
+                this::loadServiceImage,
+                this::onServiceCardClick,
+                this::onServiceCheckBoxClick
+        );
         recyclerView.setAdapter(serviceAdapter);
+        serviceAdapter.attachRecyclerView(recyclerView); // !!!
+    }
+
+    private void loadServiceImage(AvailableService service, ImageView target) {
+        String imageUrl = service.getImageUrl();
+        if (imageUrl != null && !imageUrl.isEmpty()) {
+            Glide.with(this)
+                    .load(imageUrl)
+                    .placeholder(R.drawable.placeholder)
+                    .error(R.drawable.no_image)
+                    .into(target);
+        } else {
+            target.setImageResource(R.drawable.no_image);
+        }
+    }
+
+    // Обработка клика на CheckBox — сразу меняем выбор
+    private void onServiceCheckBoxClick(AvailableService service, boolean isSelected) {
+        if (isSelected) {
+            if (!selectedServices.contains(service)) {
+                selectedServices.add(service);
+            }
+        } else {
+            selectedServices.remove(service);
+        }
+        updateSelectedCount();
+    }
+
+    private void onServiceCardClick(AvailableService service) {
+        boolean isSelected = selectedServices.contains(service);
+        showServiceDetailsDialog(service, isSelected);
+    }
+
+    private void showServiceDetailsDialog(AvailableService service, boolean isSelected) {
+        AlertDialog.Builder builder = new AlertDialog.Builder(requireContext());
+        View dialogView = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_service_details, null);
+
+        TextView tvName = dialogView.findViewById(R.id.tv_service_name);
+        TextView tvDescription = dialogView.findViewById(R.id.tv_service_description);
+        TextView tvDuration = dialogView.findViewById(R.id.tv_service_duration);
+        TextView tvPrice = dialogView.findViewById(R.id.tv_service_price);
+
+        tvName.setText(service.getName());
+        tvDescription.setText(service.getDescription() != null ? service.getDescription() : "Нет описания");
+        tvDuration.setText(String.format("Продолжительность: %s ч", service.getTimeRequired()));
+        tvPrice.setText(String.format("Цена: %.2f руб.", service.getPrice()));
+
+        builder.setView(dialogView)
+                .setTitle("Информация об услуге")
+                .setPositiveButton(isSelected ? "Убрать" : "Выбрать", (dialog, which) -> {
+                    boolean newSelected = !isSelected;
+                    if (newSelected) {
+                        if (!selectedServices.contains(service)) {
+                            selectedServices.add(service);
+                        }
+                    } else {
+                        selectedServices.remove(service);
+                    }
+                    serviceAdapter.updateSingleService(service, newSelected, true); // анимация!
+                    updateSelectedCount();
+                })
+                .setNegativeButton("Отмена", null)
+                .show();
+    }
+
+    private void updateSelectedCount() {
+        int count = selectedServices.size();
+        selectedCountText.setText(String.format(Locale.getDefault(), "Выбрано: %d", count));
+        bookButton.setVisibility(count > 0 ? View.VISIBLE : View.GONE);
     }
 
     private void setupSearch() {
@@ -99,62 +189,95 @@ public class ServicesFragment extends Fragment {
 
     private void setupBookButton() {
         bookButton.setOnClickListener(v -> {
-            List<AvailableService> selected = ((MainActivity) requireActivity()).getSelectedServices();
-            if (selected.isEmpty()) {
-                Toast.makeText(getContext(), "Выберите хотя бы одну услугу", Toast.LENGTH_SHORT).show();
-            } else {
-                ((MainActivity) requireActivity()).showBookFragmentWithServices(
-                        userId,
-                        new ArrayList<>(selected)
-                );
+            if (userId == -1) {
+                UiUtils.showError(requireContext(), "Пользователь не авторизован");
+                return;
+            }
+            if (selectedServices.isEmpty()) {
+                UiUtils.showError(requireContext(), "Выберите хотя бы одну услугу");
+            }
+            if (getActivity() instanceof OnServicesSelectedListener) {
+                ((OnServicesSelectedListener) getActivity()).onServicesSelected(userId, new ArrayList<>(selectedServices));
+            }
+            else {
+                UiUtils.showError(requireContext(), "Активность не поддерживает выбор услуг");
             }
         });
     }
 
-    private void onServiceClicked(AvailableService service, boolean isSelected) {
-        List<AvailableService> selectedServices = ((MainActivity) requireActivity()).getSelectedServices();
-
-        if (isSelected) {
-            selectedServices.add(service);
-        } else {
-            selectedServices.remove(service);
-        }
-
-        updateSelectedCount();
-    }
-
-    private void updateSelectedCount() {
-        int count = ((MainActivity) requireActivity()).getSelectedServices().size();
-        selectedCountText.setText(String.format(Locale.getDefault(), "Выбрано: %d", count));
-        bookButton.setVisibility(count > 0 ? View.VISIBLE : View.GONE);
-    }
+//    private void onServiceClicked(AvailableService service, boolean isSelected) {
+//        MainActivity activity = (MainActivity) requireActivity();
+//        List<AvailableService> selectedServices = activity.getSelectedServices();
+//
+//        if (isSelected) {
+//            boolean alreadySelected = selectedServices.stream()
+//                    .anyMatch(s -> s.getId() == service.getId());
+//            if (!alreadySelected) {
+//                selectedServices.add(service);
+//            }
+//        } else {
+//            selectedServices.removeIf(s -> s.getId() == service.getId());
+//        }
+//
+//        activity.setSelectedServices(selectedServices);
+//        updateSelectedCount();
+//    }
 
     private void loadServices() {
         ApiServiceInterface apiService = ApiService.getData().create(ApiServiceInterface.class);
-        apiService.getAvailableServices("available").enqueue(new Callback<List<AvailableService>>() {
+        apiService.getAvailableServices("available").enqueue(new Callback<Map<String, Object>>() {
             @Override
-            public void onResponse(Call<List<AvailableService>> call, Response<List<AvailableService>> response) {
-                if (response.isSuccessful() && response.body() != null) {
-                    availableServiceList = response.body();
-                    filterServices("");
-                }
+            public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                ApiResponseHandler.handleWithList(
+                        response,
+                        new TypeToken<List<AvailableService>>() {},
+                        services -> {
+                            if (services == null) {
+                                services = new ArrayList<>();
+                            }
+                            // Добавляем полный URL, если нужно
+                            for (AvailableService s : services) {
+                                String imageUrl = s.getImageUrl();
+                                if (imageUrl != null && !imageUrl.isEmpty() && !imageUrl.startsWith("http")) {
+                                    s.setImageUrl(ApiService.BASE_URL + imageUrl);
+                                }
+                            }
+                            availableServiceList.clear();
+                            availableServiceList.addAll(services);
+                            filterServices(currentQuery);
+                        },
+                        errorMessage -> {
+                            if (!isAdded()) return;
+                            UiUtils.showError(requireContext(), errorMessage);
+                        }
+                );
             }
 
             @Override
-            public void onFailure(Call<List<AvailableService>> call, Throwable t) {
-                showError("Ошибка загрузки услуг");
+            public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                if (!isAdded()) return;
+                UiUtils.showError(requireContext(), "Ошибка сети при загрузке услуг");
+                Log.e("Error", "Ошибка услуг: " + t.getMessage());
             }
         });
     }
 
     private void filterServices(String query) {
+        currentQuery = query != null ? query : "";
+        String q = currentQuery.trim().toLowerCase(Locale.getDefault());
+
         List<AvailableService> filtered = availableServiceList.stream()
-                .filter(service -> service.getName().toLowerCase().contains(query.toLowerCase()))
+                .filter(service -> {
+                    String name = service.getName();
+                    return name != null && name.toLowerCase(Locale.getDefault()).contains(q);
+                })
                 .collect(Collectors.toList());
-        serviceAdapter.updateServices(filtered, ((MainActivity) requireActivity()).getSelectedServices());
+
+        serviceAdapter.updateServices(filtered, selectedServices);
     }
 
-    private void showError(String message) {
-        Toast.makeText(getContext(), message, Toast.LENGTH_SHORT).show();
+    // Интерфейс для передачи выбранных услуг в активити
+    public interface OnServicesSelectedListener {
+        void onServicesSelected(int userId, List<AvailableService> selectedServices);
     }
 }

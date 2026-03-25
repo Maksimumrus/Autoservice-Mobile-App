@@ -1,83 +1,108 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    tools:context=".BookFragment">
+    android:orientation="vertical"
+    android:padding="16dp">
 
     <TextView
-        android:id="@+id/select_date"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:layout_marginTop="16dp"
-        android:text="Выберите дату визита:"
-        android:textColor="#000000"
-        android:textSize="22sp"
+        android:text="Филиал"
         android:textStyle="bold" />
 
-    <FrameLayout
-        android:id="@+id/date"
-        android:layout_width="match_parent"
-        android:layout_height="50dp"
-        android:layout_below="@id/select_date"
-        android:layout_margin="16dp">
-
-        <EditText
-            android:id="@+id/dateText"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="#E9F6FF"
-            android:hint="дд.ММ.ГГГГ"
-            android:imeOptions="actionDone"
-            android:inputType="number"
-            android:padding="8dp"
-            android:paddingStart="40dp" />
-
-        <ImageView
-            android:id="@+id/calendar"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:layout_gravity="center|start"
-            android:layout_marginStart="8dp"
-            android:src="@drawable/ic_calendar" />
-
-        <ImageView
-            android:id="@+id/clear"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:layout_gravity="center|end"
-            android:layout_marginEnd="8dp"
-            android:src="@drawable/ic_x" />
-    </FrameLayout>
-
     <TextView
-        android:id="@+id/currDay"
+        android:id="@+id/branch_text"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_below="@+id/date"
-        android:layout_marginStart="16dp"
-        android:text="Сегодняшний день"
-        android:textColor="#000000"
-        android:textSize="16sp" />
+        android:padding="12dp"
+        android:background="?selectableItemBackground"
+        android:drawableEnd="@drawable/ic_arrow_down"
+        android:text="Не выбран" />
 
     <TextView
-        android:id="@+id/vehicleInfo"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_below="@+id/currDay"
-        android:layout_marginStart="16dp"
-        android:layout_marginTop="8dp"
-        android:layout_marginEnd="16dp"
-        android:text="Автомобиль не выбран"
-        android:textColor="#000000"
-        android:textSize="16sp" />
+        android:text="Механик"
+        android:textStyle="bold" />
 
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/recycler_view"
+    <TextView
+        android:id="@+id/mechanic_text"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_below="@+id/currDay"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp" />
-</RelativeLayout>
+        android:layout_height="wrap_content"
+        android:padding="12dp"
+        android:background="?selectableItemBackground"
+        android:drawableEnd="@drawable/ic_arrow_down"
+        android:text="Не выбран" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Услуги"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/services_text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="12dp"
+        android:background="?selectableItemBackground"
+        android:drawableEnd="@drawable/ic_arrow_down"
+        android:text="Не выбраны" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Автомобиль"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/vehicle_text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="12dp"
+        android:background="?selectableItemBackground"
+        android:drawableEnd="@drawable/ic_arrow_down"
+        android:text="Не выбран" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Дата и время"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/date_time_text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="12dp"
+        android:background="?selectableItemBackground"
+        android:drawableEnd="@drawable/ic_calendar"
+        android:text="Выбрать дату и время" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Комментарий"
+        android:textStyle="bold" />
+
+    <EditText
+        android:id="@+id/comment_edit"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="80dp"
+        android:gravity="top"
+        android:padding="12dp"
+        android:hint="Необязательно"
+        android:inputType="textMultiLine" />
+
+    <Button
+        android:id="@+id/book_button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:backgroundTint="@color/light_orange"
+        android:text="Записаться"
+        android:textColor="@color/black"
+        android:textSize="14sp"
+        android:layout_marginTop="24dp" />
+</LinearLayout>

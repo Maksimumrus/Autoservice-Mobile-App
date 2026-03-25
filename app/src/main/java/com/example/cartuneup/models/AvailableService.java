@@ -5,7 +5,7 @@ public class AvailableService {
     private String name;
     private int timeRequired;
     private Double price;
-    private String image_url;
+    private String imageUrl;
     private String description;
 
     public int getId() {
@@ -40,12 +40,12 @@ public class AvailableService {
         this.price = price;
     }
 
-    public String getImage_url() {
-        return image_url;
+    public String getImageUrl() {
+        return imageUrl;
     }
 
-    public void setImage_url(String image_url) {
-        this.image_url = image_url;
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
     }
 
     public String getDescription() {

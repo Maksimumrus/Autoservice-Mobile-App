@@ -123,7 +123,7 @@ public interface ApiServiceInterface {
     );
 
     @GET("services.php")
-    Call<List<AvailableService>> getAvailableServices(
+    Call<Map<String, Object>> getAvailableServices(
             @Query("type") String type
     );
 

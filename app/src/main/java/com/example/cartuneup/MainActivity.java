@@ -26,10 +26,10 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends AppCompatActivity
+        implements ServicesFragment.OnServicesSelectedListener, BookFragment.BookingCompleteListener {
     private BottomNavigationView bottomNavigationView;
     private AppBarLayout appBarLayout;
-    private ImageButton callButton;
 
     private int currentUserId = 9;
     private List<AvailableService> selectedServices = new ArrayList<>();
@@ -57,7 +57,6 @@ public class MainActivity extends AppCompatActivity {
     private void initViews() {
         appBarLayout = findViewById(R.id.header);
         bottomNavigationView = findViewById(R.id.navigation_bar);
-        callButton = findViewById(R.id.call_button);
 
         setupNavigation();
     }
@@ -107,6 +106,17 @@ public class MainActivity extends AppCompatActivity {
                 .replace(R.id.fragment_container, fragment)
                 .addToBackStack(null)
                 .commit();
+    }
+
+    @Override
+    public void onServicesSelected(int userId, List<AvailableService> selectedServices) {
+        showBookFragmentWithServices(userId, selectedServices);
+    }
+
+    @Override
+    public void onBookingComplete(int userId) {
+        // После успешной записи возвращаемся к списку услуг
+        showServicesFragment(userId);
     }
 
     public void showLoginFragment() {
@@ -212,12 +222,10 @@ public class MainActivity extends AppCompatActivity {
     private void hideNavigation() {
         bottomNavigationView.setVisibility(View.GONE);
         appBarLayout.setVisibility(View.GONE);
-        callButton.setVisibility(View.GONE);
     }
 
     private void showNavigation() {
         bottomNavigationView.setVisibility(View.VISIBLE);
         appBarLayout.setVisibility(View.VISIBLE);
-        callButton.setVisibility(View.VISIBLE);
     }
 }

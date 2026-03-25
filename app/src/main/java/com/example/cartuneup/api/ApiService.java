@@ -4,7 +4,7 @@ import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
 
 public class ApiService {
-    public static final String BASE_URL = "http://172.18.112.1/";
+    public static final String BASE_URL = "http://192.168.31.117/";
     private static Retrofit retrofit;
 
     public static Retrofit getData() {

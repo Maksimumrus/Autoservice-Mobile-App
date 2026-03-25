@@ -44,8 +44,10 @@ public class TimeAdapter extends RecyclerView.Adapter<TimeAdapter.TimeViewHolder
     }
 
     public void updateTimeSlots(List<String> newTimeSlots) {
-        this.timeSlots.clear();
-        this.timeSlots.addAll(newTimeSlots);
+        timeSlots.clear();
+        if (newTimeSlots != null) {
+            timeSlots.addAll(newTimeSlots);
+        }
         selectedPosition = -1;
         notifyDataSetChanged();
     }

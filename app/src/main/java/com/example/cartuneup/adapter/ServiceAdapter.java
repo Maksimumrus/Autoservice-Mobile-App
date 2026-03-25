@@ -23,21 +23,62 @@ import java.util.Set;
 
 public class ServiceAdapter extends RecyclerView.Adapter<ServiceAdapter.ServiceViewHolder> {
     private List<AvailableService> services = new ArrayList<>();
-    private Set<Integer> selectedServices = new HashSet<>();
-    private final ServiceClickListener clickListener;
+    private Set<Integer> selectedServicesIds = new HashSet<>();
+    private final ServiceCardClickListener cardClickListener;
+    private final ServiceCheckBoxClickListener checkBoxClickListener;
+    private final ServiceImageLoader imageLoader;
+    private RecyclerView recyclerView;
 
-    public ServiceAdapter(ServiceClickListener clickListener) {
-        this.clickListener = clickListener;
+    public List<AvailableService> getCurrentServices() {
+        return services;
+    }
+
+    public ServiceAdapter(ServiceImageLoader imageLoader,
+                          ServiceCardClickListener cardClickListener,
+                          ServiceCheckBoxClickListener checkBoxClickListener) {
+        this.imageLoader = imageLoader;
+        this.cardClickListener = cardClickListener;
+        this.checkBoxClickListener = checkBoxClickListener;
+    }
+
+    public void attachRecyclerView(RecyclerView recyclerView) {
+        this.recyclerView = recyclerView;
     }
 
     public void updateServices(List<AvailableService> newServices, List<AvailableService> selected) {
         this.services = newServices != null ? newServices : new ArrayList<>();
-        this.selectedServices.clear();
+        this.selectedServicesIds.clear();
         for (AvailableService service : selected) {
-            this.selectedServices.add(service.getId());
+            this.selectedServicesIds.add(service.getId());
         }
         notifyDataSetChanged();
     }
+
+    public void updateSingleService(AvailableService service, boolean isSelected, boolean animate) {
+        int position = services.indexOf(service);
+        if (position != -1) {
+            if (isSelected) {
+                selectedServicesIds.add(service.getId());
+            } else {
+                selectedServicesIds.remove(service.getId());
+            }
+            if (recyclerView != null) {
+                RecyclerView.ViewHolder holder = recyclerView.findViewHolderForAdapterPosition(position);
+                if (holder instanceof ServiceViewHolder) {
+                    ServiceViewHolder svh = (ServiceViewHolder) holder;
+                    svh.checkBox.setChecked(isSelected);
+                    if (animate) {
+                        svh.animateSelection(isSelected);
+                    }
+                } else {
+                    notifyItemChanged(position);
+                }
+            } else {
+                notifyItemChanged(position);
+            }
+        }
+    }
+
 
     @NonNull
     @Override
@@ -72,30 +113,32 @@ public class ServiceAdapter extends RecyclerView.Adapter<ServiceAdapter.ServiceV
             servicePrice = itemView.findViewById(R.id.service_price);
             checkBox = itemView.findViewById(R.id.service_checkbox);
 
-            checkBox.setOnClickListener(v -> {
-                AvailableService service = services.get(getAdapterPosition());
-                boolean isSelected = checkBox.isChecked();
-                handleServiceSelection(service, isSelected);
+            cardView.setOnClickListener(v -> {
+                int position = getAdapterPosition();
+                if (position == RecyclerView.NO_POSITION) return;
+                AvailableService service = services.get(position);
+                cardClickListener.onServiceCardClick(service);
             });
 
-            // Обработчик для всей карточки
-            itemView.setOnClickListener(v -> {
-                AvailableService service = services.get(getAdapterPosition());
-                boolean isSelected = !checkBox.isChecked();
-                checkBox.setChecked(isSelected);
-                handleServiceSelection(service, isSelected);
+            // Обработчик для CheckBox (мгновенное изменение)
+            checkBox.setOnClickListener(v -> {
+                int position = getAdapterPosition();
+                if (position == RecyclerView.NO_POSITION) return;
+                AvailableService service = services.get(position);
+                boolean isSelected = checkBox.isChecked();
+                handleCheckBoxSelection(service, isSelected);
             });
         }
 
-        private void handleServiceSelection(AvailableService service, boolean isSelected) {
+        private void handleCheckBoxSelection(AvailableService service, boolean isSelected) {
             if (isSelected) {
-                selectedServices.add(service.getId());
+                selectedServicesIds.add(service.getId());
                 animateSelection(true);
             } else {
-                selectedServices.remove(service.getId());
+                selectedServicesIds.remove(service.getId());
                 animateSelection(false);
             }
-            clickListener.onServiceClick(service, isSelected);
+            checkBoxClickListener.onServiceCheckBoxClick(service, isSelected);
         }
 
         private void animateSelection(boolean isSelected) {
@@ -110,17 +153,20 @@ public class ServiceAdapter extends RecyclerView.Adapter<ServiceAdapter.ServiceV
         public void bind(AvailableService service) {
             serviceTitle.setText(service.getName());
             servicePrice.setText(String.format(Locale.getDefault(), "%.2f руб.", service.getPrice()));
-            checkBox.setChecked(selectedServices.contains(service.getId()));
-
-            Picasso.get()
-                    .load(service.getImage_url())
-                    .placeholder(R.drawable.placeholder)
-                    .error(R.drawable.no_image)
-                    .into(serviceImage);
+            checkBox.setChecked(selectedServicesIds.contains(service.getId()));
+            imageLoader.loadServiceImage(service, serviceImage);
         }
     }
 
-    public interface ServiceClickListener {
-        void onServiceClick(AvailableService service, boolean isSelected);
+    public interface ServiceCardClickListener {
+        void onServiceCardClick(AvailableService service);
+    }
+
+    public interface ServiceCheckBoxClickListener {
+        void onServiceCheckBoxClick(AvailableService service, boolean isSelected);
+    }
+
+    public interface ServiceImageLoader {
+        void loadServiceImage(AvailableService service, ImageView target);
     }
 }
