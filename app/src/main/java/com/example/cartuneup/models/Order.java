@@ -12,12 +12,13 @@ public class Order {
     private int mechanicId;
     private int orderSlotId;
     private String startDate;
+    private String serviceStart;
     private String endDate;
     private String status;
     private Double totalPrice;
     private String notes;
     private String mileage;
-    private ZonedDateTime completedAt;
+    private String completedAt;
     @SerializedName("services")
     private List<OrderService> services;
 
@@ -60,7 +61,7 @@ public class Order {
 
     public String getMileage() { return mileage; }
 
-    public ZonedDateTime getCompletedAt() { return completedAt; }
+    public String getCompletedAt() { return completedAt; }
 
     public List<OrderService> getOrderServices() {
         return orderServices;
@@ -68,4 +69,8 @@ public class Order {
 
     public void setOrderServices(List<OrderService> orderServices) { this.orderServices = orderServices; }
     public List<OrderService> getServices() { return services; }
+
+    public String getServiceStart() { return serviceStart; }
+
+    public void setServiceStart(String serviceStart) { this.serviceStart = serviceStart; }
 }

@@ -11,6 +11,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -157,7 +158,7 @@ public class BookFragment extends Fragment {
     }
 
     private void loadBranches() {
-        ApiService.getData().create(ApiServiceInterface.class)
+        ApiService.getData(requireContext()).create(ApiServiceInterface.class)
                 .getAllBranches()
                 .enqueue(new Callback<Map<String, Object>>() {
                     @Override
@@ -178,7 +179,7 @@ public class BookFragment extends Fragment {
     }
 
     private void loadClientVehicles() {
-        ApiService.getData().create(ApiServiceInterface.class)
+        ApiService.getData(requireContext()).create(ApiServiceInterface.class)
                 .getClientVehicles("vehicle", userId)
                 .enqueue(new Callback<Map<String, Object>>() {
                     @Override
@@ -186,6 +187,13 @@ public class BookFragment extends Fragment {
                         ApiResponseHandler.handleWithList(response,
                                 new TypeToken<List<ClientVehicle>>() {},
                                 vehicles -> {
+                                    // Добавляем базовый URL к imageUrl, если он относительный
+                                    for (ClientVehicle v : vehicles) {
+                                        String imageUrl = v.getImageUrl();
+                                        if (imageUrl != null && !imageUrl.isEmpty() && !imageUrl.startsWith("http")) {
+                                            v.setImageUrl(ApiService.BASE_URL + imageUrl);
+                                        }
+                                    }
                                     clientVehicles = vehicles;
                                 },
                                 error -> UiUtils.showError(requireContext(), error));
@@ -235,7 +243,7 @@ public class BookFragment extends Fragment {
     }
 
     private void loadMechanicsForBranch(int branchId) {
-        ApiService.getData().create(ApiServiceInterface.class)
+        ApiService.getData(requireContext()).create(ApiServiceInterface.class)
                 .getMechanicsByBranchId(branchId)
                 .enqueue(new Callback<Map<String, Object>>() {
                     @Override
@@ -298,7 +306,11 @@ public class BookFragment extends Fragment {
         AlertDialog.Builder builder = new AlertDialog.Builder(requireContext());
         View dialogView = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_vehicle_selector, null);
         RecyclerView recyclerView = dialogView.findViewById(R.id.vehicle_recycler);
-        recyclerView.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
+        ImageButton btnLeft = dialogView.findViewById(R.id.btn_scroll_left);
+        ImageButton btnRight = dialogView.findViewById(R.id.btn_scroll_right);
+
+        LinearLayoutManager layoutManager = new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false);
+        recyclerView.setLayoutManager(layoutManager);
 
         VehiclesAdapter adapter = new VehiclesAdapter(
                 this::loadVehicleImage,
@@ -318,12 +330,51 @@ public class BookFragment extends Fragment {
         adapter.updateVehicles(clientVehicles, false);
         recyclerView.setAdapter(adapter);
 
+        // Слушатель прокрутки для обновления видимости стрелок
+        recyclerView.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
+                int totalItems = adapter.getItemCount();
+                if (totalItems == 0) return;
+                int firstVisible = layoutManager.findFirstVisibleItemPosition();
+                int lastVisible = layoutManager.findLastVisibleItemPosition();
+                btnLeft.setVisibility(firstVisible > 0 ? View.VISIBLE : View.GONE);
+                btnRight.setVisibility(lastVisible < totalItems - 1 ? View.VISIBLE : View.GONE);
+            }
+        });
+
+        // Обработчики нажатия на стрелки
+        btnLeft.setOnClickListener(v -> {
+            int firstVisible = layoutManager.findFirstVisibleItemPosition();
+            if (firstVisible > 0) {
+                layoutManager.smoothScrollToPosition(recyclerView, null, firstVisible - 1);
+            }
+        });
+
+        btnRight.setOnClickListener(v -> {
+            int lastVisible = layoutManager.findLastVisibleItemPosition();
+            if (lastVisible < adapter.getItemCount() - 1) {
+                layoutManager.smoothScrollToPosition(recyclerView, null, lastVisible + 1);
+            }
+        });
+
         builder.setView(dialogView)
                 .setTitle("Выберите автомобиль")
                 .setNegativeButton("Отмена", (dialog, which) -> dialog.dismiss())
                 .create();
 
         vehicleDialog = builder.show();
+
+        // Обновить видимость кнопок после отображения диалога
+        recyclerView.post(() -> {
+            int totalItems = adapter.getItemCount();
+            if (totalItems > 0) {
+                int firstVisible = layoutManager.findFirstVisibleItemPosition();
+                int lastVisible = layoutManager.findLastVisibleItemPosition();
+                btnLeft.setVisibility(firstVisible > 0 ? View.VISIBLE : View.GONE);
+                btnRight.setVisibility(lastVisible < totalItems - 1 ? View.VISIBLE : View.GONE);
+            }
+        });
     }
 
     private void loadVehicleImage(ClientVehicle vehicle, ImageView target) {
@@ -412,7 +463,7 @@ public class BookFragment extends Fragment {
         }
         bookingData.put("services", servicesData);
 
-        ApiService.getData().create(ApiServiceInterface.class)
+        ApiService.getData(requireContext()).create(ApiServiceInterface.class)
                 .bookService("booking", bookingData)
                 .enqueue(new Callback<Map<String, Object>>() {
                     @Override

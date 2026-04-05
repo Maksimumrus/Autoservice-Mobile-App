@@ -1,17 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
     android:padding="16dp">
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/vehicle_recycler"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
         android:clipToPadding="false"
         android:paddingStart="8dp"
         android:paddingEnd="8dp" />
 
-</LinearLayout>
+    <ImageButton
+        android:id="@+id/btn_scroll_left"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_centerVertical="true"
+        android:layout_alignParentStart="true"
+        android:layout_marginStart="4dp"
+        android:background="@drawable/ic_arrow_circle"
+        android:src="@drawable/ic_arrow_left"
+        android:visibility="gone"
+        android:contentDescription="Прокрутить влево" />
+
+    <ImageButton
+        android:id="@+id/btn_scroll_right"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_centerVertical="true"
+        android:layout_alignParentEnd="true"
+        android:layout_marginEnd="4dp"
+        android:background="@drawable/ic_arrow_circle"
+        android:src="@drawable/ic_arrow_right"
+        android:visibility="gone"
+        android:contentDescription="Прокрутить вправо" />
+
+</RelativeLayout>

@@ -25,6 +25,7 @@ import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
@@ -34,6 +35,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
+import com.example.cartuneup.accessory.TokenManager;
 import com.example.cartuneup.api.ApiResponseHandler;
 import com.example.cartuneup.accessory.AutoCompleteEditText;
 import com.example.cartuneup.accessory.UiUtils;
@@ -75,9 +77,10 @@ public class ProfileFragment extends Fragment {
     private ActivityResultLauncher<Intent> pickImageLauncher;
     private ActivityResultLauncher<Uri> takePictureLauncher;
 
-    private ImageView profileImage;
-    private TextView fullNameText, phoneText, addressText;
+    private ImageView profileImage, btnScrollLeft, btnScrollRight;
+    private TextView fullNameText, phoneText, addressText, logoutButton;
     private Button editButton;
+    private LinearLayoutManager carsLayoutManager;
 
     private RecyclerView vehiclesRecyclerView;
     private VehiclesAdapter carsAdapter;
@@ -161,13 +164,34 @@ public class ProfileFragment extends Fragment {
         phoneText = view.findViewById(R.id.phone);
         addressText = view.findViewById(R.id.address);
         vehiclesRecyclerView = view.findViewById(R.id.cars_view);
+        btnScrollLeft = view.findViewById(R.id.btn_scroll_left);
+        btnScrollRight = view.findViewById(R.id.btn_scroll_right);
         editButton = view.findViewById(R.id.edit_button);
+        logoutButton = view.findViewById(R.id.logout_button);
 
         profileImage.setOnClickListener(v -> showImagePickerDialog());
         editButton.setOnClickListener(v -> showEditProfileDialog());
+        logoutButton.setOnClickListener(v -> logout());
+
+        btnScrollLeft.setOnClickListener(v -> {
+            int firstVisible = carsLayoutManager.findFirstVisibleItemPosition();
+            if (firstVisible > 0) {
+                carsLayoutManager.smoothScrollToPosition(vehiclesRecyclerView, null, firstVisible - 1);
+            }
+        });
+
+        btnScrollRight.setOnClickListener(v -> {
+            int lastVisible = carsLayoutManager.findLastVisibleItemPosition();
+            if (lastVisible < carsAdapter.getItemCount() - 1) {
+                carsLayoutManager.smoothScrollToPosition(vehiclesRecyclerView, null, lastVisible + 1);
+            }
+        });
     }
 
     private void setupRecyclerView() {
+        carsLayoutManager = new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false);
+        vehiclesRecyclerView.setLayoutManager(carsLayoutManager);
+
         carsAdapter = new VehiclesAdapter(
                 (vehicle, imageView) -> {
                     if (vehicle.getImageUrl() != null) {
@@ -182,12 +206,30 @@ public class ProfileFragment extends Fragment {
                 this::showCarDetailsDialog
         );
 
-        vehiclesRecyclerView.setLayoutManager(new LinearLayoutManager(
-                requireContext(),
-                LinearLayoutManager.HORIZONTAL,
-                false
-        ));
         vehiclesRecyclerView.setAdapter(carsAdapter);
+
+        // Слушатель скролла для обновления видимости стрелок
+        vehiclesRecyclerView.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
+                updateScrollButtonsVisibility();
+            }
+        });
+    }
+
+    private void updateScrollButtonsVisibility() {
+        if (carsLayoutManager == null || carsAdapter == null) return;
+        int totalItems = carsAdapter.getItemCount();
+        if (totalItems == 0) {
+            btnScrollLeft.setVisibility(View.GONE);
+            btnScrollRight.setVisibility(View.GONE);
+            return;
+        }
+        int firstVisible = carsLayoutManager.findFirstVisibleItemPosition();
+        int lastVisible = carsLayoutManager.findLastVisibleItemPosition();
+
+        btnScrollLeft.setVisibility(firstVisible > 0 ? View.VISIBLE : View.GONE);
+        btnScrollRight.setVisibility(lastVisible < totalItems - 1 ? View.VISIBLE : View.GONE);
     }
 
     private void loadUserData() {
@@ -200,7 +242,7 @@ public class ProfileFragment extends Fragment {
     }
 
     private void loadClientProfile() {
-        ApiService.getData().create(ApiServiceInterface.class)
+        ApiService.getData(requireContext()).create(ApiServiceInterface.class)
                 .getClientById("client", currentClientId)
                 .enqueue(new Callback<Map<String, Object>>() {
                     @Override
@@ -298,7 +340,7 @@ public class ProfileFragment extends Fragment {
 //            return;
 //        }
 
-        ApiService.getData().create(ApiServiceInterface.class)
+        ApiService.getData(requireContext()).create(ApiServiceInterface.class)
                 .updateClient(currentClientId, profileData)
                 .enqueue(new Callback<Map<String, Object>>() {
                     @Override
@@ -323,8 +365,40 @@ public class ProfileFragment extends Fragment {
                 });
     }
 
+    private void logout() {
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Выход")
+                .setMessage("Вы уверены, что хотите выйти?")
+                .setPositiveButton("Да", (dialog, which) -> {
+                    String token = TokenManager.getToken(requireContext());
+                    if (token != null) {
+                        Map<String, String> logoutData = new HashMap<>();
+                        logoutData.put("token", token);
+                        ApiService.getData(requireContext()).create(ApiServiceInterface.class)
+                                .logout(logoutData)
+                                .enqueue(new Callback<Map<String, Object>>() {
+                                    @Override
+                                    public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                                        TokenManager.clear(requireContext());
+                                        ((MainActivity) requireActivity()).logout();
+                                    }
+                                    @Override
+                                    public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                                        TokenManager.clear(requireContext());
+                                        ((MainActivity) requireActivity()).logout();
+                                    }
+                                });
+                    } else {
+                        TokenManager.clear(requireContext());
+                        ((MainActivity) requireActivity()).logout();
+                    }
+                })
+                .setNegativeButton("Нет", null)
+                .show();
+    }
+
     private void loadClientVehicles() {
-        ApiService.getData().create(ApiServiceInterface.class)
+        ApiService.getData(requireContext()).create(ApiServiceInterface.class)
                 .getClientVehicles("vehicle", currentClientId)
                 .enqueue(new Callback<Map<String, Object>>() {
                     @Override
@@ -358,7 +432,8 @@ public class ProfileFragment extends Fragment {
             vehiclesList.addAll(vehicles);
         }
         carsAdapter.updateVehicles(vehiclesList, true);
-        vehiclesRecyclerView.setVisibility(View.VISIBLE); // Всегда показываем RecyclerView
+        // Обновляем видимость кнопок после загрузки данных
+        vehiclesRecyclerView.post(this::updateScrollButtonsVisibility);
     }
 
     private void showCarDetailsDialog(ClientVehicle vehicle) {
@@ -525,7 +600,7 @@ public class ProfileFragment extends Fragment {
                                        AtomicReference<VehicleVariant> selectedVariant,
                                        @Nullable ClientVehicle editVehicle) {
         // Загрузка марок
-        ApiService.getData().create(ApiServiceInterface.class)
+        ApiService.getData(requireContext()).create(ApiServiceInterface.class)
                 .getVehicleBrands("brands")
                 .enqueue(new Callback<List<String>>() {
                     @Override
@@ -565,7 +640,7 @@ public class ProfileFragment extends Fragment {
                                     List<VehicleVariant> variantsList,
                                     AtomicReference<VehicleVariant> selectedVariant,
                                     @Nullable ClientVehicle editVehicle) {
-        ApiService.getData().create(ApiServiceInterface.class)
+        ApiService.getData(requireContext()).create(ApiServiceInterface.class)
                 .getVehicleModels("models", brand)
                 .enqueue(new Callback<List<String>>() {
                     @Override
@@ -607,7 +682,7 @@ public class ProfileFragment extends Fragment {
                                       AtomicReference<VehicleVariant> selectedVariant,
                                       @Nullable ClientVehicle editVehicle) {
         // 1. Получаем все автомобили и ищем vehicle_id по марке и модели
-        ApiService.getData().create(ApiServiceInterface.class)
+        ApiService.getData(requireContext()).create(ApiServiceInterface.class)
                 .getAllVehicles()
                 .enqueue(new Callback<Map<String, Object>>() {
                     @Override
@@ -643,7 +718,7 @@ public class ProfileFragment extends Fragment {
                                          List<VehicleVariant> variantsList,
                                          AtomicReference<VehicleVariant> selectedVariant,
                                          @Nullable ClientVehicle editVehicle) {
-        ApiService.getData().create(ApiServiceInterface.class)
+        ApiService.getData(requireContext()).create(ApiServiceInterface.class)
                 .getVehicleVariants("variants", vehicleId)
                 .enqueue(new Callback<Map<String, Object>>() {
                     @Override
@@ -689,7 +764,7 @@ public class ProfileFragment extends Fragment {
         carData.put("vin", vin);
         carData.put("notes", notes.isEmpty() ? null : notes);
 
-        ApiService.getData().create(ApiServiceInterface.class)
+        ApiService.getData(requireContext()).create(ApiServiceInterface.class)
                 .addClientVehicle("vehicle", carData)
                 .enqueue(new Callback<Map<String, Object>>() {
                     @Override
@@ -721,7 +796,7 @@ public class ProfileFragment extends Fragment {
         carData.put("notes", notes.isEmpty() ? null : notes);
         // vehicleVariantId при обновлении не отправляем (сервер его не меняет)
 
-        ApiService.getData().create(ApiServiceInterface.class)
+        ApiService.getData(requireContext()).create(ApiServiceInterface.class)
                 .updateClientVehicle("vehicle", carId, carData)
                 .enqueue(new Callback<Map<String, Object>>() {
                     @Override
@@ -756,7 +831,7 @@ public class ProfileFragment extends Fragment {
     }
 
     private void deleteCar(int carId) {
-        ApiService.getData().create(ApiServiceInterface.class)
+        ApiService.getData(requireContext()).create(ApiServiceInterface.class)
                 .deleteClientVehicle("vehicle", carId)
                 .enqueue(new Callback<Map<String, Object>>() {
                     @Override
@@ -853,7 +928,7 @@ public class ProfileFragment extends Fragment {
     }
 
     private void deleteProfilePhoto() {
-        ApiService.getData().create(ApiServiceInterface.class)
+        ApiService.getData(requireContext()).create(ApiServiceInterface.class)
                 .deleteClientPhoto("client_photo", currentClientId)
                 .enqueue(new Callback<Void>() {
                     @Override
@@ -938,7 +1013,7 @@ public class ProfileFragment extends Fragment {
                     requestFile
             );
 
-            ApiService.getData().create(ApiServiceInterface.class)
+            ApiService.getData(requireContext()).create(ApiServiceInterface.class)
                     .uploadClientPhoto("client_photo", currentClientId, body)
                     .enqueue(new Callback<Map<String, Object>>() {
                         @Override

@@ -8,6 +8,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
 
+import com.example.cartuneup.accessory.TokenManager;
 import com.example.cartuneup.api.ApiResponseHandler;
 import com.example.cartuneup.accessory.UiUtils;
 import com.example.cartuneup.api.ApiService;
@@ -33,7 +34,7 @@ public class MainActivity extends AppCompatActivity
     private BottomNavigationView bottomNavigationView;
     private AppBarLayout appBarLayout;
 
-    private int currentUserId = 9;
+    private int currentUserId = -1;
     private List<AvailableService> selectedServices = new ArrayList<>();
     private int selectedVehicleId = -1;
     private String selectedVehicle = "";
@@ -46,6 +47,17 @@ public class MainActivity extends AppCompatActivity
 
         initViews();
         handleIntentUserId();
+
+        String token = TokenManager.getToken(this);
+        if (token != null && currentUserId == -1) {
+            int savedUserId = TokenManager.getUserId(this);
+            if (savedUserId != -1) {
+                currentUserId = savedUserId;
+                showServicesFragment(currentUserId);
+                return;
+            }
+        }
+        showLoginFragment();
 
         if (savedInstanceState == null) {
             if (currentUserId == -1) {

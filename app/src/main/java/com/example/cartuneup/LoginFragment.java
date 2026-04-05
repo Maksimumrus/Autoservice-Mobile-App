@@ -12,10 +12,13 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
+import com.example.cartuneup.accessory.TokenManager;
 import com.example.cartuneup.api.ApiResponseHandler;
 import com.example.cartuneup.accessory.UiUtils;
 import com.example.cartuneup.api.ApiService;
 import com.example.cartuneup.api.ApiServiceInterface;
+import com.example.cartuneup.models.User;
+import com.google.gson.Gson;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -63,7 +66,7 @@ public class LoginFragment extends Fragment {
         String passwordText = password.getText().toString().trim();
 
         if (loginText.isEmpty()) {
-            UiUtils.showErrorToast (requireContext(), "Введите логин или почту");
+            UiUtils.showErrorToast(requireContext(), "Введите логин или почту");
             return false;
         }
 
@@ -86,24 +89,42 @@ public class LoginFragment extends Fragment {
         }
         loginRequest.put("password", passwordText);
 
-        ApiServiceInterface apiService = ApiService.getData().create(ApiServiceInterface.class);
+        // Используем контекст для создания Retrofit с перехватчиком (хотя при логине токена ещё нет)
+        ApiServiceInterface apiService = ApiService.getData(requireContext()).create(ApiServiceInterface.class);
         Call<Map<String, Object>> call = apiService.login(loginRequest);
 
         call.enqueue(new Callback<Map<String, Object>>() {
             @Override
             public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
                 ApiResponseHandler.handle(response,
-                        body -> {                                   // Успех
+                        body -> {
+                            // Успешный вход
                             String message = (String) body.get("message");
                             UiUtils.showSuccessToast(requireContext(),
                                     message != null ? message : "Успешный вход");
 
-                            Integer userId = extractUserId(body.get("data"));
-                            if (userId != null) {
-                                ((MainActivity) requireActivity()).showServicesFragment(userId);
+                            // Извлекаем токен и данные пользователя
+                            String token = (String) body.get("token");
+                            Object dataObj = body.get("data");
+                            if (token == null || dataObj == null) {
+                                UiUtils.showError(requireContext(), "Ошибка: сервер не вернул токен или данные");
+                                return;
                             }
+
+                            Gson gson = new Gson();
+                            User user = gson.fromJson(gson.toJson(dataObj), User.class);
+                            if (user == null) {
+                                UiUtils.showError(requireContext(), "Ошибка преобразования данных пользователя");
+                                return;
+                            }
+
+                            // Сохраняем токен и данные
+                            TokenManager.saveToken(requireContext(), token, user.getId(), user);
+
+                            // Переходим в главный экран
+                            ((MainActivity) requireActivity()).showServicesFragment(user.getId());
                         },
-                        errorMessage -> {                           // Любая ошибка
+                        errorMessage -> {
                             UiUtils.showErrorDialog(requireContext(), "Ошибка входа", errorMessage);
                         }
                 );
@@ -114,22 +135,5 @@ public class LoginFragment extends Fragment {
                 UiUtils.showError(requireContext(), "Проверьте подключение к интернету");
             }
         });
-    }
-
-    private Integer extractUserId(Object dataObject) {
-        if (dataObject instanceof Map) {
-            Map<?, ?> dataMap = (Map<?, ?>) dataObject;
-            Object idObject = dataMap.get("id");
-            if (idObject instanceof Number) {
-                return ((Number) idObject).intValue();
-            } else if (idObject instanceof String) {
-                try {
-                    return Integer.parseInt((String) idObject);
-                } catch (NumberFormatException e) {
-                    return null;
-                }
-            }
-        }
-        return null;
     }
 }

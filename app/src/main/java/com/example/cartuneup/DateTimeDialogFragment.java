@@ -145,7 +145,7 @@ public class DateTimeDialogFragment extends DialogFragment {
         String dateStr = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
                 .format(selectedCalendar.getTime());
 
-        ApiService.getData().create(ApiServiceInterface.class)
+        ApiService.getData(requireContext()).create(ApiServiceInterface.class)
                 .getMechanicSlots("available_slots", mechanicId, dateStr)
                 .enqueue(new Callback<Map<String, Object>>() {
                     @Override

@@ -12,7 +12,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
-import androidx.recyclerview.widget.DividerItemDecoration;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -24,12 +23,12 @@ import com.example.cartuneup.api.ApiServiceInterface;
 import com.example.cartuneup.models.ClientVehicle;
 import com.example.cartuneup.models.Order;
 import com.example.cartuneup.models.OrderService;
-import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -43,11 +42,10 @@ public class OrdersFragment extends Fragment {
     private static final String ARG_USER_ID = "user_id";
 
     private int userId;
-    private RecyclerView appointmentsRecyclerView;
+    private RecyclerView ordersRecyclerView;
     private OrdersAdapter adapter;
-    private List<Order> appointments = new ArrayList<>();
     private List<ClientVehicle> clientVehicles = new ArrayList<>();
-    private TextView noAppointmentsText;
+    private TextView noOrdersText;
 
     public static OrdersFragment newInstance(int userId) {
         OrdersFragment fragment = new OrdersFragment();
@@ -69,10 +67,10 @@ public class OrdersFragment extends Fragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
-        View view = inflater.inflate(R.layout.fragment_my_appointments, container, false);
+        View view = inflater.inflate(R.layout.fragment_orders, container, false);
 
-        appointmentsRecyclerView = view.findViewById(R.id.appointments_recycler_view);
-        noAppointmentsText = view.findViewById(R.id.no_appointments_text);
+        ordersRecyclerView = view.findViewById(R.id.appointments_recycler_view);
+        noOrdersText = view.findViewById(R.id.no_appointments_text);
 
         setupRecyclerView();
         loadAllOrders();
@@ -81,19 +79,13 @@ public class OrdersFragment extends Fragment {
     }
 
     private void setupRecyclerView() {
-        adapter = new OrdersAdapter(appointments, this::onAppointmentSelected);
-        appointmentsRecyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
-        appointmentsRecyclerView.setAdapter(adapter);
-
-        DividerItemDecoration dividerItemDecoration = new DividerItemDecoration(
-                appointmentsRecyclerView.getContext(),
-                DividerItemDecoration.VERTICAL
-        );
-        appointmentsRecyclerView.addItemDecoration(dividerItemDecoration);
+        adapter = new OrdersAdapter(this::onOrderSelected);
+        ordersRecyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
+        ordersRecyclerView.setAdapter(adapter);
     }
 
     private void loadAllOrders() {
-        ApiService.getData().create(ApiServiceInterface.class)
+        ApiService.getData(requireContext()).create(ApiServiceInterface.class)
                 .getClientVehicles("vehicle", userId)
                 .enqueue(new Callback<Map<String, Object>>() {
                     @Override
@@ -104,51 +96,70 @@ public class OrdersFragment extends Fragment {
                                     clientVehicles.clear();
                                     clientVehicles.addAll(vehicles);
                                     if (clientVehicles.isEmpty()) {
-                                        appointments.clear();
-                                        adapter.notifyDataSetChanged();
-                                        noAppointmentsText.setVisibility(View.VISIBLE);
-                                        appointmentsRecyclerView.setVisibility(View.GONE);
+                                        adapter.setData(new ArrayList<>(), new ArrayList<>());
+                                        noOrdersText.setVisibility(View.VISIBLE);
+                                        ordersRecyclerView.setVisibility(View.GONE);
                                         return;
                                     }
                                     loadOrdersForVehicles(0, new ArrayList<>());
                                 },
                                 error -> {
                                     UiUtils.showError(requireContext(), error);
-                                    noAppointmentsText.setVisibility(View.VISIBLE);
-                                    appointmentsRecyclerView.setVisibility(View.GONE);
+                                    noOrdersText.setVisibility(View.VISIBLE);
+                                    ordersRecyclerView.setVisibility(View.GONE);
                                 });
                     }
 
                     @Override
                     public void onFailure(Call<Map<String, Object>> call, Throwable t) {
                         UiUtils.showError(requireContext(), "Ошибка сети при загрузке автомобилей");
-                        noAppointmentsText.setVisibility(View.VISIBLE);
-                        appointmentsRecyclerView.setVisibility(View.GONE);
+                        noOrdersText.setVisibility(View.VISIBLE);
+                        ordersRecyclerView.setVisibility(View.GONE);
                     }
                 });
     }
 
     private void loadOrdersForVehicles(int index, List<Order> accumulatedOrders) {
         if (index >= clientVehicles.size()) {
-            appointments.clear();
-            appointments.addAll(accumulatedOrders);
-            // Сортируем по дате (от новых к старым)
-            appointments.sort((o1, o2) -> o2.getStartDate().compareTo(o1.getStartDate()));
-            adapter.notifyDataSetChanged();
+            // Распределяем заказы на активные и историю
+            List<Order> active = new ArrayList<>();
+            List<Order> history = new ArrayList<>();
+            for (Order order : accumulatedOrders) {
+                if ("pending".equals(order.getStatus()) || "in_progress".equals(order.getStatus())) {
+                    active.add(order);
+                } else {
+                    history.add(order);
+                }
+            }
+
+            // Сортировка активных по дате начала услуги (serviceStart) – ближайшие сверху
+            Collections.sort(active, (o1, o2) -> {
+                String d1 = o1.getServiceStart() != null ? o1.getServiceStart() : o1.getStartDate();
+                String d2 = o2.getServiceStart() != null ? o2.getServiceStart() : o2.getStartDate();
+                return d1.compareTo(d2);
+            });
+            // Сортировка истории по дате завершения (completedAt) – новые сверху
+            Collections.sort(history, (o1, o2) -> {
+                String d1 = o1.getCompletedAt() != null ? o1.getCompletedAt() : o1.getStartDate();
+                String d2 = o2.getCompletedAt() != null ? o2.getCompletedAt() : o2.getStartDate();
+                return d2.compareTo(d1);
+            });
+
+            adapter.setData(active, history);
             adapter.setClientVehicles(clientVehicles);
 
-            if (appointments.isEmpty()) {
-                noAppointmentsText.setVisibility(View.VISIBLE);
-                appointmentsRecyclerView.setVisibility(View.GONE);
+            if (active.isEmpty() && history.isEmpty()) {
+                noOrdersText.setVisibility(View.VISIBLE);
+                ordersRecyclerView.setVisibility(View.GONE);
             } else {
-                noAppointmentsText.setVisibility(View.GONE);
-                appointmentsRecyclerView.setVisibility(View.VISIBLE);
+                noOrdersText.setVisibility(View.GONE);
+                ordersRecyclerView.setVisibility(View.VISIBLE);
             }
             return;
         }
 
         int vehicleId = clientVehicles.get(index).getId();
-        ApiService.getData().create(ApiServiceInterface.class)
+        ApiService.getData(requireContext()).create(ApiServiceInterface.class)
                 .getClientOrder(vehicleId)
                 .enqueue(new Callback<Map<String, Object>>() {
                     @Override
@@ -158,9 +169,6 @@ public class OrdersFragment extends Fragment {
                                 orders -> {
                                     accumulatedOrders.addAll(orders);
                                     loadOrdersForVehicles(index + 1, accumulatedOrders);
-                                    Gson gson = new Gson();
-                                    String json = gson.toJson(response.body());
-                                    Log.d("RAW_JSON", json);
                                 },
                                 error -> {
                                     Log.e("OrdersFragment", "Ошибка загрузки заказов: " + error);
@@ -176,8 +184,8 @@ public class OrdersFragment extends Fragment {
                 });
     }
 
-    private void onAppointmentSelected(Order appointment) {
-        ApiService.getData().create(ApiServiceInterface.class)
+    private void onOrderSelected(Order appointment) {
+        ApiService.getData(requireContext()).create(ApiServiceInterface.class)
                 .getOrderById(appointment.getId())
                 .enqueue(new Callback<Map<String, Object>>() {
                     @Override
@@ -187,7 +195,7 @@ public class OrdersFragment extends Fragment {
                                 fullOrder -> {
                                     ClientVehicle vehicle = findVehicleById(fullOrder.getClientVehicleId());
                                     if (vehicle != null) {
-                                        showAppointmentDetails(fullOrder, vehicle);
+                                        showOrderDetails(fullOrder, vehicle);
                                     } else {
                                         Toast.makeText(getContext(), "Автомобиль не найден", Toast.LENGTH_SHORT).show();
                                     }
@@ -211,7 +219,7 @@ public class OrdersFragment extends Fragment {
         return null;
     }
 
-    private void showAppointmentDetails(Order appointment, ClientVehicle vehicle) {
+    private void showOrderDetails(Order appointment, ClientVehicle vehicle) {
         AlertDialog.Builder builder = new AlertDialog.Builder(requireContext());
         builder.setTitle("Детали записи");
 
@@ -302,7 +310,7 @@ public class OrdersFragment extends Fragment {
     }
 
     private void performCancellation(int appointmentId) {
-        ApiService.getData().create(ApiServiceInterface.class)
+        ApiService.getData(requireContext()).create(ApiServiceInterface.class)
                 .cancelOrder(appointmentId)
                 .enqueue(new Callback<Void>() {
                     @Override

@@ -272,7 +272,7 @@ public class ServicesFragment extends Fragment {
 //    }
 
     private void loadServices() {
-        ApiServiceInterface apiService = ApiService.getData().create(ApiServiceInterface.class);
+        ApiServiceInterface apiService = ApiService.getData(requireContext()).create(ApiServiceInterface.class);
         apiService.getAvailableServices("available").enqueue(new Callback<Map<String, Object>>() {
             @Override
             public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {

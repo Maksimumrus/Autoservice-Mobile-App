@@ -42,6 +42,11 @@ public interface ApiServiceInterface {
             @Body Map<String, String> registrationRequest
     );
 
+    @POST("users.php?action=logout")
+    Call<Map<String, Object>> logout(
+            @Body Map<String, String> logoutData
+    );
+
     @PUT("users.php")
     Call<Map<String, Object>> updateUser(
             @Query("id") int id,

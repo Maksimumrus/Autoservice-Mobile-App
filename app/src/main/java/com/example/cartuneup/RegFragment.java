@@ -139,7 +139,7 @@ public class RegFragment extends Fragment {
         registrationRequest.put("patronymic", patronymic.getText().toString().trim());
         registrationRequest.put("phone_num", phone.getText().toString().trim());
 
-        ApiServiceInterface apiService = ApiService.getData().create(ApiServiceInterface.class);
+        ApiServiceInterface apiService = ApiService.getData(requireContext()).create(ApiServiceInterface.class);
         Call<Map<String, Object>> call = apiService.register(registrationRequest);
 
         call.enqueue(new Callback<>() {

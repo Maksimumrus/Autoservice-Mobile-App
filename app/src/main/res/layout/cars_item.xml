@@ -12,8 +12,9 @@
     <ImageView
         android:id="@+id/car_image"
         android:layout_width="match_parent"
-        android:layout_height="150dp"
-        android:scaleType="centerCrop"
+        android:layout_height="200dp"
+        android:scaleType="fitCenter"
+        android:adjustViewBounds="true"
         android:src="@drawable/car_placeholder" />
 
     <TextView
