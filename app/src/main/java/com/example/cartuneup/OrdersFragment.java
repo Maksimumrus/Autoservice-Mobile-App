@@ -224,37 +224,54 @@ public class OrdersFragment extends Fragment {
         builder.setTitle("Детали записи");
 
         try {
-            String startDateStr = appointment.getStartDate();
-            if (startDateStr == null) {
-                builder.setMessage("Дата не указана");
-                builder.setPositiveButton("OK", null);
-                builder.show();
-                return;
-            }
-
             SimpleDateFormat serverFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault());
             SimpleDateFormat dateFormat = new SimpleDateFormat("dd.MM.yyyy", Locale.getDefault());
             SimpleDateFormat timeFormat = new SimpleDateFormat("HH:mm", Locale.getDefault());
 
-            Date startDate = serverFormat.parse(startDateStr);
-            String startDateFormatted = dateFormat.format(startDate);
-            String startTimeFormatted = timeFormat.format(startDate);
-
-            String endDateStr = appointment.getEndDate();
-            String dateTimeInfo;
-            if (endDateStr == null) {
-                dateTimeInfo = String.format("Дата: %s\nВремя: %s", startDateFormatted, startTimeFormatted);
-            } else {
-                Date endDate = serverFormat.parse(endDateStr);
-                String endDateFormatted = dateFormat.format(endDate);
-                String endTimeFormatted = timeFormat.format(endDate);
-                if (startDateFormatted.equals(endDateFormatted)) {
-                    dateTimeInfo = String.format("Дата: %s\nВремя: %s - %s", startDateFormatted, startTimeFormatted, endTimeFormatted);
-                } else {
-                    dateTimeInfo = String.format("Начало: %s %s\nОкончание: %s %s", startDateFormatted, startTimeFormatted, endDateFormatted, endTimeFormatted);
-                }
+            // 1. Реальная дата и время начала услуги (serviceStart)
+            String serviceStartStr = appointment.getServiceStart();
+            String serviceDate = "Дата не назначена";
+            String serviceStartTime = "";
+            if (serviceStartStr != null && !serviceStartStr.isEmpty()) {
+                Date serviceStart = serverFormat.parse(serviceStartStr);
+                serviceDate = dateFormat.format(serviceStart);
+                serviceStartTime = timeFormat.format(serviceStart);
             }
 
+            // 2. Дата и время окончания услуги (endDate, если есть)
+            String endDateStr = appointment.getEndDate();
+            String endTime = "";
+            boolean isMultiDay = false;
+            String endDateFormatted = "";
+            if (endDateStr != null && !endDateStr.isEmpty()) {
+                Date endDate = serverFormat.parse(endDateStr);
+                endDateFormatted = dateFormat.format(endDate);
+                endTime = timeFormat.format(endDate);
+                isMultiDay = !serviceDate.equals(endDateFormatted);
+            }
+
+            // Формируем строку даты/времени услуги
+            String dateTimeInfo;
+            if (serviceStartStr == null || serviceStartStr.isEmpty()) {
+                dateTimeInfo = "Дата и время не назначены";
+            } else if (endDateStr == null || endDateStr.isEmpty()) {
+                dateTimeInfo = String.format("Дата: %s\nВремя: %s", serviceDate, serviceStartTime);
+            } else if (isMultiDay) {
+                dateTimeInfo = String.format("Начало: %s %s\nОкончание: %s %s", serviceDate, serviceStartTime, endDateFormatted, endTime);
+            } else {
+                dateTimeInfo = String.format("Дата: %s\nВремя: %s - %s", serviceDate, serviceStartTime, endTime);
+            }
+
+            // 3. Дата создания заказа (дополнительная информация)
+            String createdInfo = "";
+            if (appointment.getStartDate() != null) {
+                Date createdDate = serverFormat.parse(appointment.getStartDate());
+                String createdDateFormatted = dateFormat.format(createdDate);
+                String createdTimeFormatted = timeFormat.format(createdDate);
+                createdInfo = String.format("Заказ создан: %s %s\n", createdDateFormatted, createdTimeFormatted);
+            }
+
+            // 4. Список услуг
             StringBuilder servicesList = new StringBuilder("Услуги:\n");
             if (appointment.getServices() != null && !appointment.getServices().isEmpty()) {
                 for (OrderService detail : appointment.getServices()) {
@@ -270,15 +287,18 @@ public class OrdersFragment extends Fragment {
                 servicesList.append("Нет информации об услугах\n");
             }
 
-            builder.setMessage(String.format(Locale.getDefault(),
-                    "%s\nСтатус: %s\nАвтомобиль: %s %s\n%sОбщая стоимость: %.2f руб.",
+            // 5. Итоговое сообщение
+            String message = String.format(Locale.getDefault(),
+                    "%s\n%sСтатус: %s\nАвтомобиль: %s %s\n%sОбщая стоимость: %.2f руб.",
                     dateTimeInfo,
+                    createdInfo,
                     getStatusString(appointment.getStatus()),
                     vehicle.getBrand(),
                     vehicle.getModel(),
                     servicesList.toString(),
-                    appointment.getTotalPrice()));
+                    appointment.getTotalPrice());
 
+            builder.setMessage(message);
             builder.setPositiveButton("OK", null);
             if ("pending".equals(appointment.getStatus())) {
                 builder.setNegativeButton("Отменить", (dialog, which) -> cancelAppointment(appointment.getId()));

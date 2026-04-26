@@ -15,8 +15,8 @@
         android:id="@+id/branch_text"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="@color/cyan"
         android:padding="12dp"
-        android:background="?selectableItemBackground"
         android:drawableEnd="@drawable/ic_arrow_right"
         android:text="Не выбран" />
 
@@ -31,7 +31,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:padding="12dp"
-        android:background="?selectableItemBackground"
+        android:background="@color/cyan"
         android:drawableEnd="@drawable/ic_arrow_right"
         android:text="Не выбран" />
 
@@ -46,7 +46,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:padding="12dp"
-        android:background="?selectableItemBackground"
+        android:background="@color/cyan"
         android:drawableEnd="@drawable/ic_arrow_right"
         android:text="Не выбраны" />
 
@@ -61,7 +61,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:padding="12dp"
-        android:background="?selectableItemBackground"
+        android:background="@color/cyan"
         android:drawableEnd="@drawable/ic_arrow_right"
         android:text="Не выбран" />
 
@@ -76,7 +76,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:padding="12dp"
-        android:background="?selectableItemBackground"
+        android:background="@color/cyan"
         android:drawableEnd="@drawable/ic_calendar"
         android:text="Выбрать дату и время" />
 
@@ -90,6 +90,8 @@
         android:id="@+id/mileage_edit"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="@color/cyan"
+        android:drawableStart="@drawable/ic_123"
         android:gravity="top"
         android:padding="12dp"
         android:hint="Укажите реальный пробег автомобиля"

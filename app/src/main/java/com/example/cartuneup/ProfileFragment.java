@@ -282,36 +282,57 @@ public class ProfileFragment extends Fragment {
         }
     }
 
+    private String[] parseFullName(String fullName) {
+        String[] parts = fullName.trim().split("\\s+");
+        String lastName = "";
+        String firstName = "";
+        String patronymic = "";
+        if (parts.length >= 1) lastName = parts[0];
+        if (parts.length >= 2) firstName = parts[1];
+        if (parts.length >= 3) patronymic = parts[2];
+        return new String[]{lastName, firstName, patronymic};
+    }
+
     private void showEditProfileDialog() {
         AlertDialog.Builder builder = new AlertDialog.Builder(requireContext());
         View dialogView = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_edit_profile, null);
 
-        EditText etLastName = dialogView.findViewById(R.id.et_last_name);
-        EditText etFirstName = dialogView.findViewById(R.id.et_first_name);
-        EditText etPatronymic = dialogView.findViewById(R.id.et_patronymic);
+        EditText etFullName = dialogView.findViewById(R.id.et_full_name);
         EditText etPhone = dialogView.findViewById(R.id.et_phone);
-        // EditText etEmail = dialogView.findViewById(R.id.et_email);
         EditText etAddress = dialogView.findViewById(R.id.et_address);
 
-        // Заполняем текущие данные
-        etLastName.setText(fullNameText.getText().toString().split(" ")[0]);
-        etFirstName.setText(fullNameText.getText().toString().split(" ")[1]);
-        if (fullNameText.getText().toString().split(" ").length > 2) {
-            etPatronymic.setText(fullNameText.getText().toString().split(" ")[2]);
-        }
+        // Формируем текущее ФИО из полей в UI
+        String currentFullName = fullNameText.getText().toString().trim();
+        etFullName.setText(currentFullName);
         etPhone.setText(phoneText.getText().toString());
-        // etEmail.setText(emailText.getText().toString());
         etAddress.setText(addressText.getText().toString());
 
         builder.setView(dialogView)
                 .setTitle("Редактировать профиль")
                 .setPositiveButton("Сохранить", (dialog, which) -> {
-                    String lastName = etLastName.getText().toString();
-                    String firstName = etFirstName.getText().toString();
-                    String patronymic = etPatronymic.getText().toString();
-                    String phone = etPhone.getText().toString();
-                    // String email = etEmail.getText().toString();
-                    String address = etAddress.getText().toString();
+                    String fullName = etFullName.getText().toString().trim();
+                    String phone = etPhone.getText().toString().trim();
+                    String address = etAddress.getText().toString().trim();
+
+                    if (fullName.isEmpty()) {
+                        UiUtils.showErrorToast(requireContext(), "Введите ФИО");
+                        return;
+                    }
+                    if (phone.isEmpty()) {
+                        UiUtils.showErrorToast(requireContext(), "Введите телефон");
+                        return;
+                    }
+
+                    // Разбираем ФИО
+                    String[] nameParts = parseFullName(fullName);
+                    String lastName = nameParts[0];
+                    String firstName = nameParts[1];
+                    String patronymic = nameParts[2];
+
+                    if (lastName.isEmpty() || firstName.isEmpty()) {
+                        UiUtils.showErrorToast(requireContext(), "Введите хотя бы фамилию и имя");
+                        return;
+                    }
 
                     updateProfile(lastName, firstName, patronymic, phone, address);
                 })
