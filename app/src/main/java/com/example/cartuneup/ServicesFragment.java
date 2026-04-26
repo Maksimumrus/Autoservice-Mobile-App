@@ -137,7 +137,6 @@ public class ServicesFragment extends Fragment {
         }
     }
 
-    // Обработка клика на CheckBox — сразу меняем выбор
     private void onServiceCheckBoxClick(AvailableService service, boolean isSelected) {
         if (isSelected) {
             if (selectedServices.stream().noneMatch(s -> s.getId() == service.getId())) {
@@ -222,7 +221,6 @@ public class ServicesFragment extends Fragment {
                     UiUtils.showError(requireContext(), "Пользователь не авторизован");
                     return;
                 }
-                // Возвращаем результат через target fragment
                 Fragment target = getTargetFragment();
                 if (target != null) {
                     Intent data = new Intent();
@@ -252,24 +250,6 @@ public class ServicesFragment extends Fragment {
             });
         }
     }
-
-//    private void onServiceClicked(AvailableService service, boolean isSelected) {
-//        MainActivity activity = (MainActivity) requireActivity();
-//        List<AvailableService> selectedServices = activity.getSelectedServices();
-//
-//        if (isSelected) {
-//            boolean alreadySelected = selectedServices.stream()
-//                    .anyMatch(s -> s.getId() == service.getId());
-//            if (!alreadySelected) {
-//                selectedServices.add(service);
-//            }
-//        } else {
-//            selectedServices.removeIf(s -> s.getId() == service.getId());
-//        }
-//
-//        activity.setSelectedServices(selectedServices);
-//        updateSelectedCount();
-//    }
 
     private void loadServices() {
         ApiServiceInterface apiService = ApiService.getData(requireContext()).create(ApiServiceInterface.class);
@@ -322,10 +302,9 @@ public class ServicesFragment extends Fragment {
                 .collect(Collectors.toList());
 
         serviceAdapter.updateServices(filtered, selectedServices);
-        updateSelectedCount(); // <-- добавить
+        updateSelectedCount();
     }
 
-    // Интерфейс для передачи выбранных услуг в активити
     public interface OnServicesSelectedListener {
         void onServicesSelected(int userId, List<AvailableService> selectedServices);
     }

@@ -1,7 +1,5 @@
 package com.example.cartuneup.models;
 
-import java.time.ZonedDateTime;
-
 public class Branch {
     private int id;
     private String name;

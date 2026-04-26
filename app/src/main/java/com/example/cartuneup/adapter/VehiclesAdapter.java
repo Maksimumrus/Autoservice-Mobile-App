@@ -9,7 +9,6 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.bumptech.glide.Glide;
 import com.example.cartuneup.R;
 import com.example.cartuneup.models.ClientVehicle;
 
@@ -108,7 +107,7 @@ public class VehiclesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
             if (vehicle == null) return;
 
             carModelText.setText(String.format("%s %s %s %s %s",
-                    vehicle.getBrand(),  // Используем геттер, который обращается к vehicle
+                    vehicle.getBrand(),
                     vehicle.getModel(),
                     vehicle.getGeneration(),
                     vehicle.getEngineModel().trim().replaceAll("\\s+", " "),
@@ -123,8 +122,6 @@ public class VehiclesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
                 yearText = String.valueOf(vehicle.getYearFrom());
             }
             carYearText.setText(yearText);
-
-            // Загрузка изображения
             imageLoader.loadVehicleImage(vehicle, carImage);
         }
     }

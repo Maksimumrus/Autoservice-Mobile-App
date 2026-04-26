@@ -156,7 +156,6 @@ public class OrdersAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
             SimpleDateFormat dateFormat = new SimpleDateFormat("dd.MM.yyyy", Locale.getDefault());
             SimpleDateFormat timeFormat = new SimpleDateFormat("HH:mm", Locale.getDefault());
 
-            // Дата и время начала услуги (serviceStart)
             String serviceStartStr = order.getServiceStart();
             if (serviceStartStr != null && !serviceStartStr.isEmpty()) {
                 try {
@@ -172,7 +171,6 @@ public class OrdersAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
                 serviceTimeText.setText("");
             }
 
-            // Дата создания заказа
             if (order.getStartDate() != null) {
                 try {
                     Date createdDate = serverFormat.parse(order.getStartDate());
@@ -184,7 +182,6 @@ public class OrdersAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
                 createdDateText.setText("Создан: дата неизвестна");
             }
 
-            // Автомобиль
             ClientVehicle vehicle = findVehicleById(order.getClientVehicleId());
             if (vehicle != null) {
                 vehicleText.setText(String.format("%s %s (%s)", vehicle.getBrand(), vehicle.getModel(), vehicle.getLicencePlate()));
@@ -192,15 +189,12 @@ public class OrdersAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
                 vehicleText.setText("Автомобиль не найден");
             }
 
-            // Цена
             priceText.setText(String.format(Locale.getDefault(), "%.2f руб.", order.getTotalPrice()));
 
-            // Статус
             statusText.setText(getStatusText(order.getStatus()));
             statusText.setBackgroundColor(getStatusColor(order.getStatus()));
             statusText.setPadding(8, 4, 8, 4);
 
-            // Клик по карточке
             itemView.setOnClickListener(v -> {
                 if (listener != null) listener.onOrderSelected(order);
             });

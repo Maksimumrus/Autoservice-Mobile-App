@@ -89,7 +89,6 @@ public class LoginFragment extends Fragment {
         }
         loginRequest.put("password", passwordText);
 
-        // Используем контекст для создания Retrofit с перехватчиком (хотя при логине токена ещё нет)
         ApiServiceInterface apiService = ApiService.getData(requireContext()).create(ApiServiceInterface.class);
         Call<Map<String, Object>> call = apiService.login(loginRequest);
 
@@ -98,12 +97,10 @@ public class LoginFragment extends Fragment {
             public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
                 ApiResponseHandler.handle(response,
                         body -> {
-                            // Успешный вход
                             String message = (String) body.get("message");
                             UiUtils.showSuccessToast(requireContext(),
                                     message != null ? message : "Успешный вход");
 
-                            // Извлекаем токен и данные пользователя
                             String token = (String) body.get("token");
                             Object dataObj = body.get("data");
                             if (token == null || dataObj == null) {
@@ -118,10 +115,8 @@ public class LoginFragment extends Fragment {
                                 return;
                             }
 
-                            // Сохраняем токен и данные
                             TokenManager.saveToken(requireContext(), token, user.getId(), user);
 
-                            // Переходим в главный экран
                             ((MainActivity) requireActivity()).showServicesFragment(user.getId());
                         },
                         errorMessage -> {

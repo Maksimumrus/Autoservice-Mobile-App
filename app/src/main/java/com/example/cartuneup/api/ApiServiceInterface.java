@@ -3,11 +3,8 @@ package com.example.cartuneup.api;
 import com.example.cartuneup.models.Mechanic;
 import com.example.cartuneup.models.Order;
 import com.example.cartuneup.models.Client;
-import com.example.cartuneup.models.AvailableService;
 import com.example.cartuneup.models.User;
 import com.example.cartuneup.models.Branch;
-import com.example.cartuneup.models.Vehicle;
-import com.example.cartuneup.models.VehicleVariant;
 
 import java.util.List;
 import java.util.Map;

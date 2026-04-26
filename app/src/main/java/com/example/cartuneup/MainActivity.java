@@ -2,30 +2,19 @@ package com.example.cartuneup;
 
 import android.os.Bundle;
 import android.view.View;
-import android.widget.ImageButton;
 
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
 
 import com.example.cartuneup.accessory.TokenManager;
-import com.example.cartuneup.api.ApiResponseHandler;
 import com.example.cartuneup.accessory.UiUtils;
-import com.example.cartuneup.api.ApiService;
-import com.example.cartuneup.api.ApiServiceInterface;
 import com.example.cartuneup.models.ClientVehicle;
 import com.example.cartuneup.models.AvailableService;
 import com.google.android.material.appbar.AppBarLayout;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
-import com.google.gson.reflect.TypeToken;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-
-import retrofit2.Call;
-import retrofit2.Callback;
-import retrofit2.Response;
 
 public class MainActivity extends AppCompatActivity
         implements ServicesFragment.OnServicesSelectedListener,
@@ -129,8 +118,7 @@ public class MainActivity extends AppCompatActivity
 
     @Override
     public void onBookingComplete(int userId) {
-        // После успешной записи возвращаемся к списку услуг
-        showServicesFragment(userId);
+        showOrdersFragment(userId);
     }
 
     @Override
@@ -154,6 +142,13 @@ public class MainActivity extends AppCompatActivity
         replaceFragment(ServicesFragment.newInstance(userId));
         showNavigation();
         bottomNavigationView.setSelectedItemId(R.id.home);
+    }
+
+    public void showOrdersFragment(int userId) {
+        this.currentUserId = userId;
+        replaceFragment(OrdersFragment.newInstance(userId));
+        showNavigation();
+        bottomNavigationView.setSelectedItemId(R.id.appointments);
     }
 
     public void showProfileFragment(int userId) {
@@ -185,7 +180,6 @@ public class MainActivity extends AppCompatActivity
         }
 
         setSelectedServices(services);
-        // Переход на BookFragment с текущим выбранным авто (если есть)
         replaceFragment(BookFragment.newInstance(
                 userId,
                 new ArrayList<>(selectedServices),

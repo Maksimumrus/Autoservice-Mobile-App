@@ -5,7 +5,6 @@ import android.os.Bundle;
 
 import androidx.annotation.NonNull;
 import androidx.fragment.app.DialogFragment;
-import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -15,7 +14,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import com.example.cartuneup.accessory.UiUtils;
 import com.example.cartuneup.adapter.TimeSlotAdapter;
@@ -45,7 +43,7 @@ public class DateTimeDialogFragment extends DialogFragment {
     private static final String ARG_SELECTED_SLOT_ID = "selected_slot_id";
 
     private int mechanicId;
-    private int totalDuration; // суммарная длительность выбранных услуг в минутах
+    private int totalDuration;
     private List<MechanicSlot> allSlots = new ArrayList<>();
     private int selectedSlotId = -1;
     private String selectedSlotTime = "";
@@ -115,7 +113,7 @@ public class DateTimeDialogFragment extends DialogFragment {
                 (view, year, month, dayOfMonth) -> {
                     selectedCalendar.set(year, month, dayOfMonth);
                     updateDateDisplay();
-                    loadTimeSlots(); // загружаем слоты для новой даты
+                    loadTimeSlots();
                 },
                 selectedCalendar.get(Calendar.YEAR),
                 selectedCalendar.get(Calendar.MONTH),
@@ -175,9 +173,8 @@ public class DateTimeDialogFragment extends DialogFragment {
 
     private List<MechanicSlot> filterSlotsByDuration(List<MechanicSlot> allSlots, int totalDuration) {
         if (totalDuration <= 0) return new ArrayList<>();
-        int slotsNeeded = (int) Math.ceil(totalDuration / 15.0); // 15 минут на слот
+        int slotsNeeded = (int) Math.ceil(totalDuration / 15.0);
 
-        // Отфильтровываем слоты с null временем
         List<MechanicSlot> validSlots = new ArrayList<>();
         for (MechanicSlot slot : allSlots) {
             if (slot.getSlotTime() != null) {
@@ -185,7 +182,6 @@ public class DateTimeDialogFragment extends DialogFragment {
             }
         }
 
-        // Сортируем по времени
         validSlots.sort(Comparator.comparing(MechanicSlot::getSlotTime));
 
         List<MechanicSlot> result = new ArrayList<>();

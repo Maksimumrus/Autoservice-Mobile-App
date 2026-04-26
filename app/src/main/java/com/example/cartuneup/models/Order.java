@@ -2,7 +2,6 @@ package com.example.cartuneup.models;
 
 import com.google.gson.annotations.SerializedName;
 
-import java.time.ZonedDateTime;
 import java.util.List;
 
 public class Order {

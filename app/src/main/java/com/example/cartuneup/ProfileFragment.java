@@ -104,7 +104,6 @@ public class ProfileFragment extends Fragment {
             currentClientId = getArguments().getInt(ARG_USER_ID, -1);
         }
 
-        // Лаунчер для выбора из галереи
         pickImageLauncher = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(),
                 result -> {
@@ -114,7 +113,6 @@ public class ProfileFragment extends Fragment {
                     }
                 });
 
-        // Лаунчер для съёмки фото
         takePictureLauncher = registerForActivityResult(
                 new ActivityResultContracts.TakePicture(),
                 isSuccess -> {
@@ -123,7 +121,6 @@ public class ProfileFragment extends Fragment {
                     }
                 });
 
-        // Лаунчер для запроса разрешения камеры
         requestCameraPermissionLauncher = registerForActivityResult(
                 new ActivityResultContracts.RequestPermission(),
                 isGranted -> {
@@ -208,7 +205,6 @@ public class ProfileFragment extends Fragment {
 
         vehiclesRecyclerView.setAdapter(carsAdapter);
 
-        // Слушатель скролла для обновления видимости стрелок
         vehiclesRecyclerView.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
             public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
@@ -266,7 +262,6 @@ public class ProfileFragment extends Fragment {
                 client.getPatronymic() != null ? client.getPatronymic() : ""));
 
         phoneText.setText(client.getPhoneNum());
-        // emailText.setText(client.getEmail());
         addressText.setText(client.getAddress() != null ? client.getAddress() : "");
 
         if (client.getPhotoUrl() != null && !client.getPhotoUrl().isEmpty()) {
@@ -301,7 +296,6 @@ public class ProfileFragment extends Fragment {
         EditText etPhone = dialogView.findViewById(R.id.et_phone);
         EditText etAddress = dialogView.findViewById(R.id.et_address);
 
-        // Формируем текущее ФИО из полей в UI
         String currentFullName = fullNameText.getText().toString().trim();
         etFullName.setText(currentFullName);
         etPhone.setText(phoneText.getText().toString());
@@ -323,7 +317,6 @@ public class ProfileFragment extends Fragment {
                         return;
                     }
 
-                    // Разбираем ФИО
                     String[] nameParts = parseFullName(fullName);
                     String lastName = nameParts[0];
                     String firstName = nameParts[1];
@@ -348,18 +341,12 @@ public class ProfileFragment extends Fragment {
         profileData.put("firstName", firstName);
         profileData.put("patronymic", patronymic);
         profileData.put("phoneNum", phone);
-        //profileData.put("email", email);
         profileData.put("address", address);
 
         if (lastName.isEmpty() || firstName.isEmpty() || phone.isEmpty()) {
             UiUtils.showError(requireContext(), "Заполните обязательные поля");
             return;
         }
-
-//        if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-//            UiUtils.showError(requireContext(), "Введите корректный email");
-//            return;
-//        }
 
         ApiService.getData(requireContext()).create(ApiServiceInterface.class)
                 .updateClient(currentClientId, profileData)
@@ -427,7 +414,6 @@ public class ProfileFragment extends Fragment {
                         ApiResponseHandler.handleWithList(response,
                                 new TypeToken<List<ClientVehicle>>() {},
                                 vehicles -> {
-                                    // Добавляем базовый URL к imageUrl, если нужно
                                     for (ClientVehicle v : vehicles) {
                                         String imageUrl = v.getImageUrl();
                                         if (imageUrl != null && !imageUrl.isEmpty() && !imageUrl.startsWith("http")) {
@@ -453,7 +439,6 @@ public class ProfileFragment extends Fragment {
             vehiclesList.addAll(vehicles);
         }
         carsAdapter.updateVehicles(vehiclesList, true);
-        // Обновляем видимость кнопок после загрузки данных
         vehiclesRecyclerView.post(this::updateScrollButtonsVisibility);
     }
 
@@ -473,7 +458,7 @@ public class ProfileFragment extends Fragment {
         tvBrand.setText(vehicle.getBrand());
         tvModel.setText(vehicle.getModel());
         tvType.setText(vehicle.getType());
-        tvYears.setText(String.valueOf(vehicle.getYearFrom() + " - " + vehicle.getYearTo()));
+        tvYears.setText(vehicle.getYearFrom() + " - " + vehicle.getYearTo());
         tvGeneration.setText(vehicle.getGeneration());
         tvLicencePlate.setText(vehicle.getLicencePlate());
         tvVin.setText(vehicle.getVin());
@@ -503,7 +488,6 @@ public class ProfileFragment extends Fragment {
         AutoCompleteEditText actvBrand = dialogView.findViewById(R.id.actv_brand);
         AutoCompleteEditText actvModel = dialogView.findViewById(R.id.actv_model);
         AutoCompleteEditText actvVariant = dialogView.findViewById(R.id.actv_variant);
-//        Spinner spinnerVariant = dialogView.findViewById(R.id.spinner_variant); // нужно добавить в layout
         EditText etLicencePlate = dialogView.findViewById(R.id.et_licence_plate);
         EditText etVin = dialogView.findViewById(R.id.et_vin);
         EditText etNotes = dialogView.findViewById(R.id.et_notes);
@@ -536,26 +520,11 @@ public class ProfileFragment extends Fragment {
             if (hasFocus && actvVariant.getAdapter() != null && !actvVariant.getAdapter().isEmpty()) {
                 actvVariant.showDropDown();
             }
-
-//        actvVariant.setOnFocusChangeListener((v, hasFocus) -> {
-//            if (hasFocus && !variantsList.isEmpty()) {
-//                actvVariant.showDropDown();
-//            }
         });
 
-        // Сохраняем выбранный объект при клике на элемент
         actvVariant.setOnItemClickListener((parent, view, position, id) -> {
             selectedVariant.set((VehicleVariant) parent.getItemAtPosition(position));
         });
-
-//        List<VehicleVariant> variantsList = new ArrayList<>();
-//        ArrayAdapter<VehicleVariant> variantAdapter = new ArrayAdapter<>(
-//                requireContext(),
-//                android.R.layout.simple_spinner_item,
-//                variantsList
-//        );
-//        variantAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-//        spinnerVariant.setAdapter(variantAdapter);
 
         if (vehicle != null) {
             actvBrand.setText(vehicle.getBrand());
@@ -577,16 +546,9 @@ public class ProfileFragment extends Fragment {
 
         setupAutoCompleteText(actvBrand, actvModel, actvVariant, variantAdapter, variantsList, selectedVariant, vehicle);
 
-//        else {
-//            // Добавление: нужно выбрать марку, модель, вариант
-//            variantLayout.setVisibility(View.VISIBLE);
-//            setupMarkaSelection(actvBrand, actvModel, spinnerVariant);
-//        }
-
         builder.setView(dialogView)
                 .setTitle(vehicle != null ? "Редактировать автомобиль" : "Добавить автомобиль")
                 .setPositiveButton("Сохранить", (dialog, which) -> {
-                    // Получаем выбранный вариант
                     VehicleVariant variant = selectedVariant.get();
                     if (variant == null) {
                         UiUtils.showErrorToast(requireContext(), "Выберите модификацию автомобиля");
@@ -620,7 +582,6 @@ public class ProfileFragment extends Fragment {
                                        List<VehicleVariant> variantsList,
                                        AtomicReference<VehicleVariant> selectedVariant,
                                        @Nullable ClientVehicle editVehicle) {
-        // Загрузка марок
         ApiService.getData(requireContext()).create(ApiServiceInterface.class)
                 .getVehicleBrands("brands")
                 .enqueue(new Callback<List<String>>() {
@@ -674,7 +635,6 @@ public class ProfileFragment extends Fragment {
                             );
                             actvModel.setAdapter(modelAdapter);
 
-                            // При выборе модели загружаем варианты
                             actvModel.setOnItemClickListener((parent, view, position, id) -> {
                                 String selectedModel = (String) parent.getItemAtPosition(position);
                                 loadVariantsForModel(brand, selectedModel, actvVariant, variantAdapter, variantsList, selectedVariant, editVehicle);
@@ -702,7 +662,6 @@ public class ProfileFragment extends Fragment {
                                       List<VehicleVariant> variantsList,
                                       AtomicReference<VehicleVariant> selectedVariant,
                                       @Nullable ClientVehicle editVehicle) {
-        // 1. Получаем все автомобили и ищем vehicle_id по марке и модели
         ApiService.getData(requireContext()).create(ApiServiceInterface.class)
                 .getAllVehicles()
                 .enqueue(new Callback<Map<String, Object>>() {
@@ -711,10 +670,8 @@ public class ProfileFragment extends Fragment {
                         ApiResponseHandler.handleWithList(response,
                                 new TypeToken<List<Vehicle>>() {},
                                 vehicles -> {
-                                    // Ищем автомобиль с такой маркой и моделью
                                     for (Vehicle v : vehicles) {
                                         if (v.getBrand().equalsIgnoreCase(brand) && v.getModel().equalsIgnoreCase(model)) {
-                                            // Нашли – загружаем варианты
                                             loadVariantsByVehicleId(v.getId(), actvVariant, variantAdapter, variantsList, selectedVariant, editVehicle);
                                             return;
                                         }
@@ -815,7 +772,6 @@ public class ProfileFragment extends Fragment {
         carData.put("licencePlate", licencePlate);
         carData.put("vin", vin);
         carData.put("notes", notes.isEmpty() ? null : notes);
-        // vehicleVariantId при обновлении не отправляем (сервер его не меняет)
 
         ApiService.getData(requireContext()).create(ApiServiceInterface.class)
                 .updateClientVehicle("vehicle", carId, carData)
@@ -901,7 +857,6 @@ public class ProfileFragment extends Fragment {
             return;
         }
 
-        // Разрешение уже есть — создаём файл и запускаем камеру
         File photoFile = null;
         try {
             photoFile = createImageFile();
@@ -937,11 +892,9 @@ public class ProfileFragment extends Fragment {
                 .setTitle("Удаление фото")
                 .setMessage("Вы уверены, что хотите удалить фото профиля?")
                 .setPositiveButton("Удалить", (dialog, which) -> {
-                    // Вызываем метод удаления фото при подтверждении
                     deleteProfilePhoto();
                 })
                 .setNegativeButton("Отмена", (dialog, which) -> {
-                    // Ничего не делаем, просто закрываем диалог
                     dialog.dismiss();
                 })
                 .setIcon(android.R.drawable.ic_dialog_alert)
@@ -955,7 +908,6 @@ public class ProfileFragment extends Fragment {
                     @Override
                     public void onResponse(Call<Void> call, Response<Void> response) {
                         if (response.isSuccessful()) {
-                            // Успешное удаление - обновляем UI
                             profileImage.setImageResource(R.drawable.profile_placeholder);
                             Toast.makeText(requireContext(), "Фото удалено", Toast.LENGTH_SHORT).show();
                         } else {
@@ -983,16 +935,13 @@ public class ProfileFragment extends Fragment {
         }
 
         try {
-            // 1. Получаем информацию о файле
             ContentResolver contentResolver = requireContext().getContentResolver();
             String mimeType = contentResolver.getType(photoUri);
             String displayName = getFileNameFromUri(photoUri);
 
-            // 2. Создаем временный файл
             File outputDir = requireContext().getCacheDir();
             File tempFile = File.createTempFile("upload_", ".jpg", outputDir);
 
-            // 3. Копируем данные с оптимизацией
             try (InputStream inputStream = contentResolver.openInputStream(photoUri);
                  OutputStream outputStream = new FileOutputStream(tempFile)) {
 
@@ -1000,13 +949,11 @@ public class ProfileFragment extends Fragment {
                     throw new IOException("Не удалось открыть поток для чтения файла");
                 }
 
-                // Оптимизация: сжимаем изображение перед загрузкой
                 Bitmap bitmap = BitmapFactory.decodeStream(inputStream);
                 if (bitmap == null) {
                     throw new IOException("Не удалось декодировать изображение");
                 }
 
-                // Сжимаем до разумных размеров (макс. 1024px по большей стороне)
                 int maxDimension = Math.max(bitmap.getWidth(), bitmap.getHeight());
                 if (maxDimension > 1024) {
                     float scale = 1024f / maxDimension;
@@ -1015,14 +962,12 @@ public class ProfileFragment extends Fragment {
                     bitmap = Bitmap.createScaledBitmap(bitmap, width, height, true);
                 }
 
-                // Сохраняем сжатое изображение
                 try (ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream()) {
                     bitmap.compress(Bitmap.CompressFormat.JPEG, 80, byteArrayOutputStream);
                     outputStream.write(byteArrayOutputStream.toByteArray());
                 }
             }
 
-            // 4. Подготавливаем запрос
             RequestBody requestFile = RequestBody.create(
                     MediaType.parse(mimeType != null ? mimeType : "image/*"),
                     tempFile
@@ -1041,7 +986,7 @@ public class ProfileFragment extends Fragment {
                         public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
                             ApiResponseHandler.handleWithPhotoUrl(response,
                                     url -> {
-                                        loadClientProfile(); // перезагрузит профиль с новым URL
+                                        loadClientProfile();
                                         UiUtils.showSuccessToast(requireContext(), "Фото загружено");
                                     },
                                     error -> UiUtils.showError(requireContext(), error)
@@ -1062,7 +1007,6 @@ public class ProfileFragment extends Fragment {
         }
     }
 
-    // Вспомогательный метод для получения имени файла из Uri
     private String getFileNameFromUri(Uri uri) {
         String displayName = null;
         try (Cursor cursor = requireContext().getContentResolver().query(

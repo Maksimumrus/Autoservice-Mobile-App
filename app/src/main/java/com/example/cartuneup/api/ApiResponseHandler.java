@@ -49,7 +49,6 @@ public class ApiResponseHandler {
                 onError.onError(extractErrorMessage(body));
             }
         } else {
-            // Случай, когда success = false или HTTP-ошибка (401, 404 и т.д.)
             onError.onError(extractErrorFromErrorBody(response));
         }
     }

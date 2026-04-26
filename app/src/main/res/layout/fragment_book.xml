@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -17,8 +18,8 @@
         android:layout_height="wrap_content"
         android:background="@color/cyan"
         android:padding="12dp"
-        android:drawableEnd="@drawable/ic_arrow_right"
-        android:text="Не выбран" />
+        android:text="Не выбран"
+        app:drawableEndCompat="@drawable/ic_arrow_right" />
 
     <TextView
         android:layout_width="match_parent"
@@ -32,8 +33,8 @@
         android:layout_height="wrap_content"
         android:padding="12dp"
         android:background="@color/cyan"
-        android:drawableEnd="@drawable/ic_arrow_right"
-        android:text="Не выбран" />
+        android:text="Не выбран"
+        app:drawableEndCompat="@drawable/ic_arrow_right" />
 
     <TextView
         android:layout_width="match_parent"
@@ -47,8 +48,8 @@
         android:layout_height="wrap_content"
         android:padding="12dp"
         android:background="@color/cyan"
-        android:drawableEnd="@drawable/ic_arrow_right"
-        android:text="Не выбраны" />
+        android:text="Не выбраны"
+        app:drawableEndCompat="@drawable/ic_arrow_right" />
 
     <TextView
         android:layout_width="match_parent"
@@ -62,8 +63,8 @@
         android:layout_height="wrap_content"
         android:padding="12dp"
         android:background="@color/cyan"
-        android:drawableEnd="@drawable/ic_arrow_right"
-        android:text="Не выбран" />
+        android:text="Не выбран"
+        app:drawableEndCompat="@drawable/ic_arrow_right" />
 
     <TextView
         android:layout_width="match_parent"
@@ -77,8 +78,8 @@
         android:layout_height="wrap_content"
         android:padding="12dp"
         android:background="@color/cyan"
-        android:drawableEnd="@drawable/ic_calendar"
-        android:text="Выбрать дату и время" />
+        android:text="Выбрать дату и время"
+        app:drawableEndCompat="@drawable/ic_calendar" />
 
     <TextView
         android:layout_width="match_parent"
@@ -91,7 +92,6 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/cyan"
-        android:drawableStart="@drawable/ic_123"
         android:gravity="top"
         android:padding="12dp"
         android:hint="Укажите реальный пробег автомобиля"

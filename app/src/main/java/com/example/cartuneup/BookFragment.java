@@ -54,7 +54,6 @@ public class BookFragment extends Fragment {
     private AlertDialog vehicleDialog;
     private Button bookButton;
 
-    // Data
     private int userId;
     private List<AvailableService> selectedServices = new ArrayList<>();
     private int selectedVehicleId = -1;
@@ -65,7 +64,6 @@ public class BookFragment extends Fragment {
     private String selectedTime = "";
     private int selectedMechanicSlotId = 0;
 
-    // Data lists
     private List<Branch> branches = new ArrayList<>();
     private List<Mechanic> mechanics = new ArrayList<>();
     private List<ClientVehicle> clientVehicles = new ArrayList<>();
@@ -117,7 +115,6 @@ public class BookFragment extends Fragment {
         } else {
             Log.w("BookFragment", "Activity does not implement OnVehicleSelectedListener");
         }
-        // также сохраняем bookingCompleteListener
         if (context instanceof BookingCompleteListener) {
             bookingCompleteListener = (BookingCompleteListener) context;
         } else {
@@ -187,7 +184,6 @@ public class BookFragment extends Fragment {
                         ApiResponseHandler.handleWithList(response,
                                 new TypeToken<List<ClientVehicle>>() {},
                                 vehicles -> {
-                                    // Добавляем базовый URL к imageUrl, если он относительный
                                     for (ClientVehicle v : vehicles) {
                                         String imageUrl = v.getImageUrl();
                                         if (imageUrl != null && !imageUrl.isEmpty() && !imageUrl.startsWith("http")) {
@@ -229,7 +225,6 @@ public class BookFragment extends Fragment {
         }
     }
 
-    // ---------- Выбор филиала (подробное окно) ----------
     private void showBranchDialog() {
         BranchPickerDialog dialog = BranchPickerDialog.newInstance(branches);
         dialog.setOnBranchSelectedListener(branch -> {
@@ -263,7 +258,6 @@ public class BookFragment extends Fragment {
                 });
     }
 
-    // ---------- Выбор механика (подробное окно) ----------
     private void showMechanicDialog() {
         MechanicPickerDialog dialog = MechanicPickerDialog.newInstance(mechanics);
         dialog.setOnMechanicSelectedListener(mechanic -> {
@@ -273,7 +267,6 @@ public class BookFragment extends Fragment {
         dialog.show(getParentFragmentManager(), "MechanicPicker");
     }
 
-    // ---------- Выбор услуг через фрагмент ----------
     private void showServiceSelectionFragment() {
         ServicesFragment fragment = ServicesFragment.newInstance(userId, selectedServices);
         fragment.setTargetFragment(this, REQUEST_SERVICES);
@@ -296,7 +289,6 @@ public class BookFragment extends Fragment {
         }
     }
 
-    // ---------- Выбор автомобиля (горизонтальный список) ----------
     private void showVehicleSelectorDialog() {
         if (clientVehicles.isEmpty()) {
             UiUtils.showError(requireContext(), "У вас нет автомобилей. Добавьте их в профиле.");
@@ -330,7 +322,6 @@ public class BookFragment extends Fragment {
         adapter.updateVehicles(clientVehicles, false);
         recyclerView.setAdapter(adapter);
 
-        // Слушатель прокрутки для обновления видимости стрелок
         recyclerView.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
             public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
@@ -343,7 +334,6 @@ public class BookFragment extends Fragment {
             }
         });
 
-        // Обработчики нажатия на стрелки
         btnLeft.setOnClickListener(v -> {
             int firstVisible = layoutManager.findFirstVisibleItemPosition();
             if (firstVisible > 0) {
@@ -365,7 +355,6 @@ public class BookFragment extends Fragment {
 
         vehicleDialog = builder.show();
 
-        // Обновить видимость кнопок после отображения диалога
         recyclerView.post(() -> {
             int totalItems = adapter.getItemCount();
             if (totalItems > 0) {
@@ -390,13 +379,11 @@ public class BookFragment extends Fragment {
         }
     }
 
-    // ---------- Выбор даты и времени ----------
     private void showDateTimeDialog() {
         if (selectedMechanic == null) {
             UiUtils.showError(requireContext(), "Сначала выберите механика");
             return;
         }
-        // Вычисляем суммарную длительность услуг в минутах
         int totalDuration = 0;
         for (AvailableService service : selectedServices) {
             totalDuration += service.getTimeRequired();
@@ -417,7 +404,6 @@ public class BookFragment extends Fragment {
         dialog.show(getParentFragmentManager(), "DateTimeDialog");
     }
 
-    // ---------- Запись ----------
     private void attemptBooking() {
         if (selectedBranch == null) {
             UiUtils.showError(requireContext(), "Выберите филиал");

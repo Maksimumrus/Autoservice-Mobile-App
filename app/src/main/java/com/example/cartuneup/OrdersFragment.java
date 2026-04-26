@@ -121,7 +121,6 @@ public class OrdersFragment extends Fragment {
 
     private void loadOrdersForVehicles(int index, List<Order> accumulatedOrders) {
         if (index >= clientVehicles.size()) {
-            // Распределяем заказы на активные и историю
             List<Order> active = new ArrayList<>();
             List<Order> history = new ArrayList<>();
             for (Order order : accumulatedOrders) {
@@ -132,13 +131,11 @@ public class OrdersFragment extends Fragment {
                 }
             }
 
-            // Сортировка активных по дате начала услуги (serviceStart) – ближайшие сверху
             Collections.sort(active, (o1, o2) -> {
                 String d1 = o1.getServiceStart() != null ? o1.getServiceStart() : o1.getStartDate();
                 String d2 = o2.getServiceStart() != null ? o2.getServiceStart() : o2.getStartDate();
                 return d1.compareTo(d2);
             });
-            // Сортировка истории по дате завершения (completedAt) – новые сверху
             Collections.sort(history, (o1, o2) -> {
                 String d1 = o1.getCompletedAt() != null ? o1.getCompletedAt() : o1.getStartDate();
                 String d2 = o2.getCompletedAt() != null ? o2.getCompletedAt() : o2.getStartDate();
@@ -228,7 +225,6 @@ public class OrdersFragment extends Fragment {
             SimpleDateFormat dateFormat = new SimpleDateFormat("dd.MM.yyyy", Locale.getDefault());
             SimpleDateFormat timeFormat = new SimpleDateFormat("HH:mm", Locale.getDefault());
 
-            // 1. Реальная дата и время начала услуги (serviceStart)
             String serviceStartStr = appointment.getServiceStart();
             String serviceDate = "Дата не назначена";
             String serviceStartTime = "";
@@ -238,7 +234,6 @@ public class OrdersFragment extends Fragment {
                 serviceStartTime = timeFormat.format(serviceStart);
             }
 
-            // 2. Дата и время окончания услуги (endDate, если есть)
             String endDateStr = appointment.getEndDate();
             String endTime = "";
             boolean isMultiDay = false;
@@ -250,7 +245,6 @@ public class OrdersFragment extends Fragment {
                 isMultiDay = !serviceDate.equals(endDateFormatted);
             }
 
-            // Формируем строку даты/времени услуги
             String dateTimeInfo;
             if (serviceStartStr == null || serviceStartStr.isEmpty()) {
                 dateTimeInfo = "Дата и время не назначены";
@@ -262,7 +256,6 @@ public class OrdersFragment extends Fragment {
                 dateTimeInfo = String.format("Дата: %s\nВремя: %s - %s", serviceDate, serviceStartTime, endTime);
             }
 
-            // 3. Дата создания заказа (дополнительная информация)
             String createdInfo = "";
             if (appointment.getStartDate() != null) {
                 Date createdDate = serverFormat.parse(appointment.getStartDate());
@@ -271,7 +264,6 @@ public class OrdersFragment extends Fragment {
                 createdInfo = String.format("Заказ создан: %s %s\n", createdDateFormatted, createdTimeFormatted);
             }
 
-            // 4. Список услуг
             StringBuilder servicesList = new StringBuilder("Услуги:\n");
             if (appointment.getServices() != null && !appointment.getServices().isEmpty()) {
                 for (OrderService detail : appointment.getServices()) {
@@ -287,7 +279,6 @@ public class OrdersFragment extends Fragment {
                 servicesList.append("Нет информации об услугах\n");
             }
 
-            // 5. Итоговое сообщение
             String message = String.format(Locale.getDefault(),
                     "%s\n%sСтатус: %s\nАвтомобиль: %s %s\n%sОбщая стоимость: %.2f руб.",
                     dateTimeInfo,
@@ -337,7 +328,7 @@ public class OrdersFragment extends Fragment {
                     public void onResponse(Call<Void> call, Response<Void> response) {
                         if (response.isSuccessful()) {
                             Toast.makeText(getContext(), "Запись успешно отменена", Toast.LENGTH_SHORT).show();
-                            loadAllOrders(); // обновляем список
+                            loadAllOrders();
                         } else {
                             Toast.makeText(getContext(), "Ошибка при отмене записи", Toast.LENGTH_SHORT).show();
                         }

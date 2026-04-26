@@ -1,7 +1,5 @@
 package com.example.cartuneup.models;
 
-import com.google.gson.annotations.SerializedName;
-
 public class Client {
     private int userId;
     private String lastName;
