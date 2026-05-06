@@ -8,13 +8,22 @@ import androidx.fragment.app.Fragment;
 
 import com.example.cartuneup.accessory.TokenManager;
 import com.example.cartuneup.accessory.UiUtils;
+import com.example.cartuneup.api.ApiResponseHandler;
+import com.example.cartuneup.api.ApiService;
+import com.example.cartuneup.api.ApiServiceInterface;
 import com.example.cartuneup.models.ClientVehicle;
 import com.example.cartuneup.models.AvailableService;
 import com.google.android.material.appbar.AppBarLayout;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.gson.reflect.TypeToken;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public class MainActivity extends AppCompatActivity
         implements ServicesFragment.OnServicesSelectedListener,
@@ -42,7 +51,7 @@ public class MainActivity extends AppCompatActivity
             int savedUserId = TokenManager.getUserId(this);
             if (savedUserId != -1) {
                 currentUserId = savedUserId;
-                showServicesFragment(currentUserId);
+                checkAndRedirectAfterLogin(currentUserId);
                 return;
             }
         }
@@ -197,5 +206,36 @@ public class MainActivity extends AppCompatActivity
     private void showNavigation() {
         bottomNavigationView.setVisibility(View.VISIBLE);
         appBarLayout.setVisibility(View.VISIBLE);
+    }
+
+    public void checkAndRedirectAfterLogin(int userId) {
+        ApiService.getData(this).create(ApiServiceInterface.class)
+                .getClientVehicles("vehicle", userId)
+                .enqueue(new Callback<Map<String, Object>>() {
+                    @Override
+                    public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                        ApiResponseHandler.handleWithList(response,
+                                new TypeToken<List<ClientVehicle>>() {},
+                                vehicles -> {
+                                    if (vehicles == null || vehicles.isEmpty()) {
+                                        UiUtils.showToast(MainActivity.this, "У вас нет добавленных автомобилей. Пожалуйста, добавьте автомобиль.");
+                                        showProfileFragment(userId);
+                                    } else {
+                                        showServicesFragment(userId);
+                                    }
+                                },
+                                error -> {
+                                    UiUtils.showToast(MainActivity.this, "У вас нет добавленных автомобилей. Пожалуйста, добавьте автомобиль.");
+                                    showProfileFragment(userId);
+                                }
+                        );
+                    }
+
+                    @Override
+                    public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                        UiUtils.showToast(MainActivity.this, "Ошибка сети. Пожалуйста, добавьте автомобиль позже.");
+                        showProfileFragment(userId);
+                    }
+                });
     }
 }

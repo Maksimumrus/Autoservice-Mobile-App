@@ -117,7 +117,7 @@ public class LoginFragment extends Fragment {
 
                             TokenManager.saveToken(requireContext(), token, user.getId(), user);
 
-                            ((MainActivity) requireActivity()).showServicesFragment(user.getId());
+                            ((MainActivity) requireActivity()).checkAndRedirectAfterLogin(user.getId());
                         },
                         errorMessage -> {
                             UiUtils.showErrorDialog(requireContext(), "Ошибка входа", errorMessage);
